@@ -23,6 +23,14 @@ var createCmd = &cobra.Command{
 			fmt.Println(err)
 			os.Exit(1)
 		}
+		if err := os.WriteFile(filepath.Join(".", project_name, "config.json"), []byte("{}"), os.ModePerm); err != nil {
+			fmt.Println(err)
+			os.Exit(1)
+		}
+		// set up default config
+		viper.AddConfigPath(filepath.Join(".", project_name))
+		viper.SetConfigName("config")
+		viper.SetConfigType("json")
 		// save project_name in config
 		viper.Set("project_name", project_name)
 

@@ -1,9 +1,12 @@
 package cmd
 
 import (
+	"greatingCLI/internal"
+
 	"github.com/spf13/cobra"
 )
 
+var port int16
 var remote bool
 var runCmd = &cobra.Command{
 	Use:   "run",
@@ -11,6 +14,7 @@ var runCmd = &cobra.Command{
 	Long:  "run project in server + define local/",
 	Run: func(cmd *cobra.Command, args []string) {
 		// TODO: run content in local server (default)
+		internal.RunLocal(port)
 
 		// TODO: add remote flag + url, insert_tag option
 		// TODO: set default flag + url value with viper
@@ -18,6 +22,12 @@ var runCmd = &cobra.Command{
 }
 
 func init() {
-	runCmd.Flags().BoolVar(&remote, "remote", false, "run contents in remote page")
+	// port flag - (default) 3000
+	runCmd.Flags().Int16VarP(&port, "port", "p", 3000, "define port number for local server")
+
+	// remote flag
+	runCmd.Flags().BoolVarP(&remote, "remote", "r", false, "run layout in remote url")
+	// TODO: add remote_url, remote_tag as flags
+
 	rootCmd.AddCommand(runCmd)
 }

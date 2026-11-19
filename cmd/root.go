@@ -2,10 +2,11 @@ package cmd
 
 import (
 	"fmt"
+	"greatingCLI/internal"
+	"log"
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 var rootCmd = &cobra.Command{
@@ -17,16 +18,33 @@ var rootCmd = &cobra.Command{
 	},
 }
 
+var project bool
+var version bool
+
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintf(os.Stderr, "Oops. An error while executing greatingCLI '%s'\n", err)
 		os.Exit(1)
 	}
 
-	// set up default config
-	viper.SetConfigName("config")
-	viper.SetConfigType("json")
-	viper.AddConfigPath("/etc/greatingCLI/")
-	viper.AddConfigPath("$HOME/.greatingCLI")
-	viper.AddConfigPath(".")
+	// get cli-config
+	cli_config, err := internal.NewCliConfig("./config.yml")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if project {
+		fmt.Fprintf(os.Stderr, "%v", cli_config.Projects)
+		return
+	}
+	if version {
+		fmt.Fprintf(os.Stderr, "%s", cli_config.Version)
+	}
+}
+
+func init() {
+	// project flag
+	rootCmd.Flags().BoolVarP(&project, "project", "p", false, "display projects created with CLI")
+	// version flag
+	rootCmd.Flags().BoolVar(&version, "version", false, "display CLI tool version")
 }
