@@ -14,7 +14,19 @@ var rootCmd = &cobra.Command{
 	Short: "custom CLI for web publish task at greating",
 	Long:  "custom CLI for web publish task at greating (maybe expand into general CLI tool??)",
 	Run: func(cmd *cobra.Command, args []string) {
+		// get cli-config
+		cli_config, err := internal.NewCliConfig("./config.yml")
+		if err != nil {
+			log.Fatal(err)
+		}
 
+		if project {
+			fmt.Fprintf(os.Stderr, "%v", cli_config.Projects)
+			return
+		}
+		if version {
+			fmt.Fprintf(os.Stderr, "%s", cli_config.Version)
+		}
 	},
 }
 
@@ -25,20 +37,6 @@ func Execute() {
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintf(os.Stderr, "Oops. An error while executing greatingCLI '%s'\n", err)
 		os.Exit(1)
-	}
-
-	// get cli-config
-	cli_config, err := internal.NewCliConfig("./config.yml")
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if project {
-		fmt.Fprintf(os.Stderr, "%v", cli_config.Projects)
-		return
-	}
-	if version {
-		fmt.Fprintf(os.Stderr, "%s", cli_config.Version)
 	}
 }
 
