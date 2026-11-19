@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"greatingCLI/internal"
 	"os"
 	"path/filepath"
 
@@ -22,6 +23,8 @@ var createCmd = &cobra.Command{
 			fmt.Println(err)
 			os.Exit(1)
 		}
+		// save project_name in config
+		viper.Set("project_name", project_name)
 
 		// create folders within directory
 		design_folder_path := filepath.Join(project_name, "design")
@@ -47,21 +50,13 @@ var createCmd = &cobra.Command{
 		}
 
 		// create index.html, style.css in contents
-		if err := os.MkdirAll(filepath.Join(contents_folder_path, "pc", "index.html"), os.ModePerm); err != nil {
-			fmt.Println(err)
-			os.Exit(1)
-		}
-		if err := os.MkdirAll(filepath.Join(contents_folder_path, "pc", "style.css"), os.ModePerm); err != nil {
+		if err := internal.CreateTemplate(contents_folder_path, "pc"); err != nil {
 			fmt.Println(err)
 			os.Exit(1)
 		}
 		// create mo contents
 		if include_moblie {
-			if err := os.MkdirAll(filepath.Join(contents_folder_path, "mo", "index.html"), os.ModePerm); err != nil {
-				fmt.Println(err)
-				os.Exit(1)
-			}
-			if err := os.MkdirAll(filepath.Join(contents_folder_path, "mo", "style.css"), os.ModePerm); err != nil {
+			if err := internal.CreateTemplate(contents_folder_path, "mo"); err != nil {
 				fmt.Println(err)
 				os.Exit(1)
 			}
@@ -70,7 +65,7 @@ var createCmd = &cobra.Command{
 }
 
 func init() {
-	createCmd.Flags().BoolVar(&include_moblie, "include-mobile", false, "include mobile page in project")
+	createCmd.Flags().BoolVarP(&include_moblie, "include-mobile", "m", false, "include mobile page in project")
 	rootCmd.AddCommand(createCmd)
 
 	// update version
