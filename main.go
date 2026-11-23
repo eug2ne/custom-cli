@@ -1,6 +1,8 @@
 package main
 
-import "greatingCLI/cmd"
+import (
+	"greating-cli/cmd"
+)
 
 func main() {
 	// execute root cmd

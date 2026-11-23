@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/spf13/viper"
 )
 
 var default_template string = `<!DOCTYPE html>
@@ -24,12 +22,7 @@ var default_template string = `<!DOCTYPE html>
 </body>
 </html>`
 
-func CreateTemplate(folderPath string, mode string) error {
-	// get project name from config
-	project_name := viper.Get("project_name")
-	if project_name == nil {
-		return fmt.Errorf("Error: project_name not defined in config.")
-	}
+func CreateTemplate(project_name string, folderPath string, mode string) error {
 	// create index.html, style.css in received folderPath
 	var template string = strings.Replace(default_template, "<title></title>", fmt.Sprintf("<title>%s (%s)</title>", project_name, strings.ToUpper(mode)), 1)
 	var template_byte []byte = []byte(template)

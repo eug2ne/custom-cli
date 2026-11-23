@@ -1,4 +1,10 @@
-Version: 0.0.0
-Projects: []
+version: 0.0.0
 creator: Jiwon Kang
 github_repo: ""
+default_values:
+  version: 1.0.0
+  local:
+    port: 3000
+  remote:
+    url: ""
+    tag: body

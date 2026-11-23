@@ -2,35 +2,23 @@ package cmd
 
 import (
 	"fmt"
-	"greatingCLI/internal"
-	"log"
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 )
 
 var rootCmd = &cobra.Command{
-	Use:   "greatingCLI",
+	Use:   "greating-cli",
 	Short: "custom CLI for web publish task at greating",
 	Long:  "custom CLI for web publish task at greating (maybe expand into general CLI tool??)",
 	Run: func(cmd *cobra.Command, args []string) {
-		// get cli-config
-		cli_config, err := internal.NewCliConfig("./config.yml")
-		if err != nil {
-			log.Fatal(err)
-		}
-
-		if project {
-			fmt.Fprintf(os.Stderr, "%v", cli_config.Projects)
-			return
-		}
 		if version {
-			fmt.Fprintf(os.Stderr, "%s", cli_config.Version)
+			fmt.Fprintf(os.Stderr, "%s", viper.GetString("version"))
 		}
 	},
 }
 
-var project bool
 var version bool
 
 func Execute() {
@@ -41,8 +29,6 @@ func Execute() {
 }
 
 func init() {
-	// project flag
-	rootCmd.Flags().BoolVarP(&project, "project", "p", false, "display projects created with CLI")
 	// version flag
 	rootCmd.Flags().BoolVar(&version, "version", false, "display CLI tool version")
 }
