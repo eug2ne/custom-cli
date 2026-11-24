@@ -19,6 +19,7 @@ var rootCmd = &cobra.Command{
 	},
 }
 
+var cfgFile string
 var version bool
 
 func Execute() {
@@ -29,6 +30,34 @@ func Execute() {
 }
 
 func init() {
+	cobra.OnInitialize(initConfig)
 	// version flag
 	rootCmd.Flags().BoolVar(&version, "version", false, "display CLI tool version")
+}
+
+func initConfig() {
+	if cfgFile != "" {
+		viper.SetConfigFile(cfgFile)
+	} else {
+		wd, err := os.Getwd()
+		if err != nil {
+			panic(err)
+		}
+		viper.AddConfigPath(wd)
+		viper.SetConfigType("yaml")
+		viper.SetConfigName("config")
+	}
+
+	// set default config values
+	viper.SetDefault("default_config.version", "1.0.0")
+	viper.SetDefault("default_config.local.port", "3000")
+	viper.SetDefault("default_config.remote.url", "")
+	viper.SetDefault("default_config.remote.tag", "body")
+
+	viper.AutomaticEnv()
+	viper.SetEnvPrefix("GREATINGCLI")
+
+	if err := viper.ReadInConfig(); err == nil {
+		fmt.Fprintln(os.Stderr, "Using config file: ", viper.ConfigFileUsed())
+	}
 }

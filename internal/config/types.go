@@ -1,35 +1,31 @@
 package config
 
-import (
-	"github.com/spf13/viper"
-)
-
 type CliConfig struct {
-	Version        string `yaml: "version"`
-	Creator        string `yaml: "creator"`
-	ProjectConfigs map[string]*viper.Viper
-	GithubRepo     string `yaml: "github_repo"`
-	DefaultValues  struct {
-		version string `yaml: "version"`
-		local   struct {
-			port int16 `yaml: "port"`
-		}
-		remote struct {
-			url string `yaml: "url"`
-			tag string `yaml: "tag"`
-		}
-	} `yaml: "default_values"`
+	version string `yaml: "version"`
+	creator string `yaml: "creator"`
+	github  string `yaml: "github"`
+}
+
+type DefaultConfig struct {
+	version string `yaml: "version"`
+	local   struct {
+		port int16 `yaml: "port"`
+	} `yaml: "local"`
+	remote struct {
+		url string `yaml: "url"`
+		tag string `yaml: "tag"`
+	} `yaml: "remote"`
 }
 
 type ProjectConfig struct {
-	Version     string `json: "version"`
-	ProjectName string `json: "project_name"`
-	Local       struct {
-		Port int16 `json: "port"`
+	version     string `json: "version"`
+	projectName string `json: "project_name"`
+	local       struct {
+		port int16 `json: "port"`
 	} `json: "local"`
-	Remote struct {
-		Url string `json: "url"`
-		Tag string `json: "tag"`
+	remote struct {
+		url string `json: "url"`
+		tag string `json: "tag"`
 	} `json: "remote"`
-	Github string `json: "github_repo"`
+	github string `json: "github"`
 }
