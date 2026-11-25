@@ -74,13 +74,13 @@ func GetProjectViper() (*viper.Viper, error) {
 	pViper.SetConfigType("json")
 	pViper.SetConfigName("config")
 
-	if err := viper.ReadInConfig(); err == nil {
-		fmt.Fprintln(os.Stderr, "Using config file: ", viper.ConfigFileUsed())
+	if err := pViper.ReadInConfig(); err == nil {
+		fmt.Fprintln(os.Stderr, "Using config file: ", pViper.ConfigFileUsed())
 	}
 
 	// type check
 	var projectConfig = &ProjectConfig{}
-	if err := viper.Unmarshal(projectConfig); err != nil {
+	if err := pViper.Unmarshal(projectConfig); err != nil {
 		return nil, err
 	}
 

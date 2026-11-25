@@ -5,6 +5,7 @@ import (
 	"greating-cli/internal"
 	"greating-cli/internal/config"
 	"os"
+	"path/filepath"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -28,16 +29,30 @@ var serveCmd = &cobra.Command{
 		}
 
 		if !remote {
+			wd, err := os.Getwd()
+			if err != nil {
+				panic(err)
+			}
+			path := filepath.Join(wd, "contents")
 			// run content in local server (default)
 			fmt.Printf("Server starting on localhost:%d\n", port)
-			internal.RunLocal(port)
+			internal.RunLocal(port, path)
 		} else {
-			// TODO: run content in remote url
-
+			if remote_url == "" {
+				fmt.Println("Error: url was not provided or found in config.")
+				os.Exit(1)
+			}
+			wd, err := os.Getwd()
+			if err != nil {
+				panic(err)
+			}
+			path := filepath.Join(wd, "contents")
+			// run content in remote url
+			if err := internal.RunRemote(remote_url, remote_tag, path); err != nil {
+				fmt.Println(err)
+				os.Exit(1)
+			}
 		}
-
-		// TODO: add remote flag + tag option
-		// TODO: set default flag + url value with viper
 	},
 }
 
@@ -64,5 +79,9 @@ func init() {
 	// save flag
 	serveCmd.Flags().BoolVarP(&save, "save", "s", false, "save flag values to project config")
 
+	fmt.Printf("project name: %s\n", pViper.GetString("project_name"))
+	fmt.Printf("port: %v\n", pViper.Get("local.port"))
+	fmt.Printf("remote url: %v\n", pViper.Get("remote.url"))
+	fmt.Printf("remote tag: %v\n", pViper.Get("remote.tag"))
 	rootCmd.AddCommand(serveCmd)
 }
