@@ -75,7 +75,7 @@ func GetProjectViper() (*viper.Viper, error) {
 	pViper.SetConfigName("config")
 
 	if err := pViper.ReadInConfig(); err == nil {
-		fmt.Fprintln(os.Stderr, "Using config file: ", pViper.ConfigFileUsed())
+		fmt.Fprintln(os.Stderr, "Project config using config file: ", pViper.ConfigFileUsed())
 	}
 
 	// type check

@@ -19,7 +19,7 @@ var rootCmd = &cobra.Command{
 	},
 }
 
-var cfgFile string
+var cfgFile string = `C:\Users\GFuser\Documents\dev\greatingCLI\config.yml`
 var version bool
 
 func Execute() {
@@ -33,6 +33,9 @@ func init() {
 	cobra.OnInitialize(initConfig)
 	// version flag
 	rootCmd.Flags().BoolVar(&version, "version", false, "display CLI tool version")
+
+	rootCmd.AddCommand(createCmd)
+	rootCmd.AddCommand(serveCmd)
 }
 
 func initConfig() {
@@ -58,6 +61,6 @@ func initConfig() {
 	viper.SetEnvPrefix("GREATINGCLI")
 
 	if err := viper.ReadInConfig(); err == nil {
-		fmt.Fprintln(os.Stderr, "Using config file: ", viper.ConfigFileUsed())
+		fmt.Fprintln(os.Stderr, "Cli config using config file: ", viper.ConfigFileUsed())
 	}
 }

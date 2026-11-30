@@ -11,7 +11,7 @@ import (
 )
 
 // TODO: add git init option
-var include_moblie bool
+var include_mobile bool
 var createCmd = &cobra.Command{
 	Use:   "create",
 	Short: "create web publish project",
@@ -54,7 +54,7 @@ var createCmd = &cobra.Command{
 			os.Exit(1)
 		}
 		// create mo contents
-		if include_moblie {
+		if include_mobile {
 			if err := internal.CreateTemplate(project_name, contents_folder_path, "mo"); err != nil {
 				fmt.Println(err)
 				os.Exit(1)
@@ -64,6 +64,5 @@ var createCmd = &cobra.Command{
 }
 
 func init() {
-	createCmd.Flags().BoolVarP(&include_moblie, "include-mobile", "m", false, "include mobile page in project")
-	rootCmd.AddCommand(createCmd)
+	createCmd.Flags().BoolVarP(&include_mobile, "include-mobile", "m", false, "include mobile page in project")
 }

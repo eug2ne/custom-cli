@@ -11,6 +11,8 @@ import (
 	"github.com/spf13/viper"
 )
 
+// TODO: add cookie flag
+
 var port int16
 var remote bool
 var remote_url string
@@ -48,7 +50,7 @@ var serveCmd = &cobra.Command{
 			}
 			path := filepath.Join(wd, "contents")
 			// run content in remote url
-			if err := internal.RunRemote(remote_url, remote_tag, path); err != nil {
+			if err := internal.RunRemote(remote_url, remote_tag, port, path); err != nil {
 				fmt.Println(err)
 				os.Exit(1)
 			}
@@ -58,9 +60,10 @@ var serveCmd = &cobra.Command{
 
 func init() {
 	// create project viper
-	pViper, err := config.GetProjectViper()
+	var err error
+	pViper, err = config.GetProjectViper()
 	if err != nil {
-		fmt.Println(err)
+		fmt.Printf("Error during creating project viper: %s", err)
 		os.Exit(1)
 	}
 
@@ -78,10 +81,4 @@ func init() {
 
 	// save flag
 	serveCmd.Flags().BoolVarP(&save, "save", "s", false, "save flag values to project config")
-
-	fmt.Printf("project name: %s\n", pViper.GetString("project_name"))
-	fmt.Printf("port: %v\n", pViper.Get("local.port"))
-	fmt.Printf("remote url: %v\n", pViper.Get("remote.url"))
-	fmt.Printf("remote tag: %v\n", pViper.Get("remote.tag"))
-	rootCmd.AddCommand(serveCmd)
 }
