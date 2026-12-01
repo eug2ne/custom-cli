@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 )
 
@@ -62,7 +63,7 @@ func RunLocal(port int16, path string) {
 	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%v", port), nil))
 }
 
-func RunRemote(url string, tag string, port int16, path string) error {
+func RunRemote(url string, tag string, path string) error {
 	// get pc, mo content from path
 	var pcHtml string
 	pcByte, err := os.ReadFile(filepath.Join(path, "pc/index.html"))
@@ -86,20 +87,50 @@ func RunRemote(url string, tag string, port int16, path string) error {
 	ctx, cancel := chromedp.NewContext(context.Background(), chromedp.WithVisibleWindow())
 	defer cancel()
 
-	if err := chromedp.Do(ctx, chromedp.Navigate(url),
-		chromedp.WaitVisible(tag)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Navigate(url), chromedp.WaitVisible(tag)); err != nil {
+		return err
+	}
+
+	if _, err := chromedp.Call(ctx, page.SetLifecycleEventsEnabled, page.SetLifecycleEventsEnabledParams{Enabled: true}); err != nil {
+		return err
+	}
+	res, err := chromedp.Run(ctx, chromedp.WaitEvent(page.DomContentEventFired, nil,
+		chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`console.log(document.querySelector('%[1]s')); document.querySelector('%[1]s').innerHTML = '%[2]s';`, tag, pcHtml)),
+	))
+	fmt.Println(res)
+	if err != nil {
 		return err
 	}
 
 	// replace innerHtml of seleected element with content
 	// TODO: replace content every time on reload
 	// TODO: replace innerHtml of selected element with moHtml if page is in mobile view
-	_, err = chromedp.Run(ctx, chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`
-		document.querySelector('%[1]s').innerHTML = '%[2]s';
-	`, tag, pcHtml)))
-	if err != nil {
-		return err
-	}
+	// listenCtx, stop := context.WithCancel(ctx)
+	// defer stop()
+	// var wg sync.WaitGroup
+	// wg.Go(func() {
+	// 	chromedp.Run(ctx, chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`
+	// 		document.querySelector('%[1]s').innerHTML = '%[2]s';
+	// 	`, tag, pcHtml)))
+	// })
+
+	// load := func(ev page.EventLifecycleEvent) bool {
+	// 	fmt.Printf("event: %s\n", ev.Name)
+	// 	return ev.Name == "load"
+	// }
+	// loadAction := func(ctx context.Context, t *chromedp.Target) chromedp.Void {
+	// 	chromedp.Do(ctx,
+	// 		chromedp.WaitVisible(tag),
+	// 		chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`
+	// 			document.querySelector('%[1]s').innerHTML = '%[2]s';
+	// 		`, tag, pcHtml)),
+	// 	)
+	// 	return chromedp.Void{}
+	// }
+	// _, err = chromedp.Run(ctx, chromedp.WaitEvent(page.LoadEventFired, nil, chromedp.Steps(
+	// 	chromedp.WaitVisible(tag),
+	// 	chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`document.querySelector('%[1]s').innerHTML = '%[2]s';`, tag, pcHtml)),
+	// )))
 
 	chromedp.WaitClosed(ctx)
 

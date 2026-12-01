@@ -50,7 +50,7 @@ var serveCmd = &cobra.Command{
 			}
 			path := filepath.Join(wd, "contents")
 			// run content in remote url
-			if err := internal.RunRemote(remote_url, remote_tag, port, path); err != nil {
+			if err := internal.RunRemote(remote_url, remote_tag, path); err != nil {
 				fmt.Println(err)
 				os.Exit(1)
 			}
@@ -68,15 +68,15 @@ func init() {
 	}
 
 	// port flag - (default) 3000
-	serveCmd.Flags().Int16VarP(&port, "port", "p", 3000, "define port number for local server")
+	serveCmd.Flags().Int16VarP(&port, "port", "p", int16(pViper.GetInt("port")), "define port number for local server")
 	pViper.BindPFlag("local.port", serveCmd.Flag("port"))
 
 	// remote flag
 	serveCmd.Flags().BoolVarP(&remote, "remote", "r", false, "run layout in remote url")
 	// remote_url, remote_tag
-	serveCmd.Flags().StringVarP(&remote_url, "url", "u", "", "define remote url used for remote rendering")
+	serveCmd.Flags().StringVarP(&remote_url, "url", "u", pViper.GetString("remote.url"), "define remote url used for remote rendering")
 	pViper.BindPFlag("remote.url", serveCmd.Flag("url"))
-	serveCmd.Flags().StringVarP(&remote_tag, "tag", "t", "body", "define the tag where the html content will be copied in the remote url")
+	serveCmd.Flags().StringVarP(&remote_tag, "tag", "t", pViper.GetString("remote.tag"), "define the tag where the html content will be copied in the remote url")
 	pViper.BindPFlag("remote.tag", serveCmd.Flag("tag"))
 
 	// save flag
