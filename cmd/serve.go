@@ -11,12 +11,12 @@ import (
 	"github.com/spf13/viper"
 )
 
-// TODO: add cookie flag
-
 var port int16
 var remote bool
+var mobile bool
 var remote_url string
 var remote_tag string
+var cookie string
 var save bool
 var pViper *viper.Viper
 var serveCmd = &cobra.Command{
@@ -50,7 +50,7 @@ var serveCmd = &cobra.Command{
 			}
 			path := filepath.Join(wd, "contents")
 			// run content in remote url
-			if err := internal.RunRemote(remote_url, remote_tag, path); err != nil {
+			if err := internal.RunRemote(remote_url, remote_tag, path, mobile); err != nil {
 				fmt.Println(err)
 				os.Exit(1)
 			}
@@ -73,11 +73,15 @@ func init() {
 
 	// remote flag
 	serveCmd.Flags().BoolVarP(&remote, "remote", "r", false, "run layout in remote url")
+	serveCmd.Flags().BoolVar(&mobile, "mo", false, "render layout in mobile view")
 	// remote_url, remote_tag
 	serveCmd.Flags().StringVarP(&remote_url, "url", "u", pViper.GetString("remote.url"), "define remote url used for remote rendering")
 	pViper.BindPFlag("remote.url", serveCmd.Flag("url"))
 	serveCmd.Flags().StringVarP(&remote_tag, "tag", "t", pViper.GetString("remote.tag"), "define the tag where the html content will be copied in the remote url")
 	pViper.BindPFlag("remote.tag", serveCmd.Flag("tag"))
+	// cookie flag
+	serveCmd.Flags().StringVarP(&cookie, "cookie", "c", pViper.GetString("remote.cookie"), "define cookie for remote url")
+	pViper.BindPFlag("remote.cookie", serveCmd.Flag("cookie"))
 
 	// save flag
 	serveCmd.Flags().BoolVarP(&save, "save", "s", false, "save flag values to project config")
