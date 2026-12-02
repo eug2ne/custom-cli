@@ -24,8 +24,9 @@ type ProjectConfig struct {
 		port int16 `json: "port"`
 	} `json: "local"`
 	remote struct {
-		url string `json: "url"`
-		tag string `json: "tag"`
+		url    string `json: "url"`
+		tag    string `json: "tag"`
+		cookie string `json: "cookie"`
 	} `json: "remote"`
 	github string `json: "github"`
 }

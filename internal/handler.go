@@ -68,7 +68,7 @@ func RunRemote(url string, tag string, path string, mo bool) error {
 	var pcHtml string
 	pcByte, err := os.ReadFile(filepath.Join(path, "pc/index.html"))
 	if err != nil {
-		return err
+		return fmt.Errorf("Error: Can not find /pc/index.html from %s.\n%s", path, err.Error())
 	}
 	pcByte = content_regex.Find(pcByte)
 	pcByte = regexp.MustCompile(`\s`).ReplaceAll(pcByte, []byte("")) // remove all space letters
@@ -92,7 +92,7 @@ func RunRemote(url string, tag string, path string, mo bool) error {
 			chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`console.log(document.querySelector('%[1]s')); document.querySelector('%[1]s').innerHTML = '%[2]s';`,
 				tag, moHtml)),
 		); err != nil {
-			return err
+			return fmt.Errorf("Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	} else {
 		if err := chromedp.Do(ctx, chromedp.Navigate(url),
@@ -100,7 +100,7 @@ func RunRemote(url string, tag string, path string, mo bool) error {
 			chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`console.log(document.querySelector('%[1]s')); document.querySelector('%[1]s').innerHTML = '%[2]s';`,
 				tag, pcHtml)),
 		); err != nil {
-			return err
+			return fmt.Errorf("Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	}
 
