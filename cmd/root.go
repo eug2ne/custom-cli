@@ -44,6 +44,7 @@ func initConfig() {
 	} else {
 		wd, err := os.Getwd()
 		if err != nil {
+			fmt.Fprint(os.Stderr, "Error: can not get current working directory.")
 			panic(err)
 		}
 		viper.AddConfigPath(wd)
@@ -60,7 +61,8 @@ func initConfig() {
 	viper.AutomaticEnv()
 	viper.SetEnvPrefix("GREATINGCLI")
 
-	if err := viper.ReadInConfig(); err == nil {
-		fmt.Fprintln(os.Stderr, "Cli config using config file: ", viper.ConfigFileUsed())
+	if err := viper.ReadInConfig(); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: can not read cli-config from %s.", viper.ConfigFileUsed())
+		panic(err)
 	}
 }

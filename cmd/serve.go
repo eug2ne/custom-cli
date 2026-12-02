@@ -68,7 +68,7 @@ func init() {
 	}
 
 	// port flag - (default) 3000
-	serveCmd.Flags().Int16VarP(&port, "port", "p", int16(pViper.GetInt("port")), "define port number for local server")
+	serveCmd.Flags().Int16VarP(&port, "port", "p", int16(pViper.GetInt("local.port")), "define port number for local server")
 	pViper.BindPFlag("local.port", serveCmd.Flag("port"))
 
 	// remote flag

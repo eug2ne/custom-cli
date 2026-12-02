@@ -46,9 +46,7 @@ func localHandler(path string) func(w http.ResponseWriter, r *http.Request) {
 
 		// check if request is from pc/mo
 		match, _ := regexp.MatchString(mo_regex, r.UserAgent())
-		fmt.Printf("mo: %v\n", match)
 		if match && moInfo != nil {
-			fmt.Printf("serve mobile content\n")
 			// serve mo content
 			http.ServeContent(w, r, moInfo.Name(), time.Now(), moHtml)
 		} else {
@@ -103,8 +101,6 @@ func RunRemote(url string, tag string, path string, mo bool) error {
 			return fmt.Errorf("Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	}
-
-	chromedp.WaitClosed(ctx)
 
 	return nil
 }
