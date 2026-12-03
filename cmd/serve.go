@@ -33,6 +33,7 @@ var serveCmd = &cobra.Command{
 		if !remote {
 			wd, err := os.Getwd()
 			if err != nil {
+				fmt.Fprint(os.Stderr, "Error: can not get current working directory.")
 				panic(err)
 			}
 			path := filepath.Join(wd, "contents")
@@ -46,6 +47,7 @@ var serveCmd = &cobra.Command{
 			}
 			wd, err := os.Getwd()
 			if err != nil {
+				fmt.Fprint(os.Stderr, "Error: can not get current working directory.")
 				panic(err)
 			}
 			path := filepath.Join(wd, "contents")

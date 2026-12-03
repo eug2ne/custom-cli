@@ -36,6 +36,7 @@ func init() {
 
 	rootCmd.AddCommand(createCmd)
 	rootCmd.AddCommand(serveCmd)
+	rootCmd.AddCommand(exportCmd)
 }
 
 func initConfig() {

@@ -1,10 +1,18 @@
 package internal
 
 import (
+	"archive/zip"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/spf13/viper"
 )
 
 var default_template string = `<!DOCTYPE html>
@@ -22,9 +30,39 @@ var default_template string = `<!DOCTYPE html>
 </body>
 </html>`
 
-func CreateTemplate(project_name string, folderPath string, mode string) error {
+var versionRegex *regexp.Regexp = regexp.MustCompile(`[0-9]{1}.[0-9]{1}.[0-9]{1}`)
+
+func updateVersion(v string) string {
+	n, _ := strconv.Atoi(strings.Split(v, ".")[2])
+	v = v[:len(v)-1] + strconv.Itoa(n+1)
+
+	return v
+}
+
+func getVersion(path string) (string, error) {
+	var v string = viper.GetString("default_config.version") // default value
+
+	// view all files in root
+	root := os.DirFS(path)
+	files, err := fs.Glob(root, "*.zip")
+	if err != nil {
+		return "", err
+	}
+
+	var versions []string
+	for _, f := range files {
+		version := versionRegex.Find([]byte(strings.Split(f, "_")[1]))
+		versions = append(versions, string(version))
+	}
+	slices.Sort(versions)
+	v = updateVersion(versions[len(versions)-1])
+
+	return v, nil
+}
+
+func CreateTemplate(projectName string, folderPath string, mode string) error {
 	// create index.html, style.css in received folderPath
-	var template string = strings.Replace(default_template, "<title></title>", fmt.Sprintf("<title>%s (%s)</title>", project_name, strings.ToUpper(mode)), 1)
+	var template string = strings.Replace(default_template, "<title></title>", fmt.Sprintf("<title>%s (%s)</title>", projectName, strings.ToUpper(mode)), 1)
 	var template_byte []byte = []byte(template)
 	if strings.HasSuffix(folderPath, "contents") {
 		// create folder
@@ -49,4 +87,61 @@ func CreateTemplate(project_name string, folderPath string, mode string) error {
 	}
 
 	return nil
+}
+
+func ExportContents(wd string, projectName string, ver string) (string, error) {
+	var contentsPath string = filepath.Join(wd, "contents")
+	var pcSource *os.File
+	var moSource *os.File
+	pcSource, err := os.OpenFile(filepath.Join(contentsPath, "pc/index.html"), os.O_RDONLY, os.ModePerm)
+	if err != nil {
+		return "", err
+	}
+	defer pcSource.Close()
+	moSource, err = os.OpenFile(filepath.Join(contentsPath, "mo/index.html"), os.O_RDONLY, os.ModePerm)
+	if err == nil {
+		defer moSource.Close()
+	}
+
+	// get new version number
+	var version string
+	if len(ver) != 0 {
+		version = ver
+	} else {
+		version, err = getVersion(filepath.Join(wd, "versions"))
+		if err != nil {
+			return "", err
+		}
+	}
+	// create export zip
+	var dstPath string = filepath.Join(wd, "versions", fmt.Sprintf("%s_v%s.zip", projectName, version))
+	dst, err := os.Create(dstPath)
+	if err != nil {
+		return "", err
+	}
+	defer dst.Close()
+
+	w := zip.NewWriter(dst)
+	defer w.Close()
+	// copy pcSource to export zip
+	pcExport, err := w.Create(fmt.Sprintf("%s_PC.html", projectName))
+	if err != nil {
+		return "", err
+	}
+	if _, err := io.Copy(pcExport, pcSource); err != nil {
+		return "", err
+	}
+	// copy moSource to export zip
+	if moSource != nil {
+		moExport, err := w.Create(fmt.Sprintf("%s_MO.html", projectName))
+		if err != nil {
+			return "", err
+		}
+		if _, err := io.Copy(moExport, moSource); err != nil {
+			return "", err
+		}
+	}
+	w.Close()
+
+	return version, nil
 }
