@@ -22,23 +22,26 @@ var exportCmd = &cobra.Command{
 		// get current working directory
 		wd, err := os.Getwd()
 		if err != nil {
-			fmt.Fprint(os.Stderr, "Error: can not get current working directory.")
-			panic(err)
+			fmt.Fprint(os.Stderr, "Error: can not get current working directory.\n")
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
 
 		// create + compress export contents
 		version, err := internal.ExportContents(wd, projectName, fVersion)
 		if err != nil {
-			fmt.Print("Error: can not export contents.")
-			panic(err)
+			fmt.Fprint(os.Stderr, "Error: can not export contents.\n")
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
-		fmt.Printf("latest version: %s\n", version)
+		fmt.Fprintf(os.Stderr, "%s v%s exported successfully!\n", projectName, version)
 
 		// update version in project config
 		pViper.Set("version", version)
 		if err := pViper.WriteConfig(); err != nil {
-			fmt.Fprint(os.Stderr, "Error: can not update version in project config.")
-			panic(err)
+			fmt.Fprint(os.Stderr, "Error: can not update version in project config.\n")
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
 	},
 }
@@ -48,7 +51,8 @@ func init() {
 	var err error
 	pViper, err = config.GetProjectViper()
 	if err != nil {
-		fmt.Printf("Error: can not create project viper: %s", err)
+		fmt.Fprint(os.Stderr, "Error: can not create project viper.\n")
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 

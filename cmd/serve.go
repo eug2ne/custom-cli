@@ -27,14 +27,15 @@ var serveCmd = &cobra.Command{
 		if save {
 			// save any flags defined to project config
 			pViper.WriteConfig()
-			fmt.Printf("Saved flags to config\n")
+			fmt.Fprint(os.Stderr, "Saved flags to project config.\n")
 		}
 
 		if !remote {
 			wd, err := os.Getwd()
 			if err != nil {
-				fmt.Fprint(os.Stderr, "Error: can not get current working directory.")
-				panic(err)
+				fmt.Fprint(os.Stderr, "Error: can not get current working directory.\n")
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
 			}
 			path := filepath.Join(wd, "contents")
 			// run content in local server (default)
@@ -47,8 +48,9 @@ var serveCmd = &cobra.Command{
 			}
 			wd, err := os.Getwd()
 			if err != nil {
-				fmt.Fprint(os.Stderr, "Error: can not get current working directory.")
-				panic(err)
+				fmt.Fprint(os.Stderr, "Error: can not get current working directory.\n")
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
 			}
 			path := filepath.Join(wd, "contents")
 			// run content in remote url
@@ -65,7 +67,8 @@ func init() {
 	var err error
 	pViper, err = config.GetProjectViper()
 	if err != nil {
-		fmt.Printf("Error during creating project viper: %s", err)
+		fmt.Fprint(os.Stderr, "Error: can not create project viper.\n")
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 

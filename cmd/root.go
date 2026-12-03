@@ -14,7 +14,7 @@ var rootCmd = &cobra.Command{
 	Long:  "custom CLI for web publish task at greating (maybe expand into general CLI tool??)",
 	Run: func(cmd *cobra.Command, args []string) {
 		if version {
-			fmt.Fprintf(os.Stderr, "%s", viper.GetString("version"))
+			fmt.Fprintf(os.Stderr, "%s\n", viper.GetString("version"))
 		}
 	},
 }
@@ -24,7 +24,8 @@ var version bool
 
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Fprintf(os.Stderr, "Oops. An error while executing greatingCLI '%s'\n", err)
+		fmt.Fprint(os.Stderr, "Oops. An error while executing greating-cli.\n")
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
@@ -45,8 +46,9 @@ func initConfig() {
 	} else {
 		wd, err := os.Getwd()
 		if err != nil {
-			fmt.Fprint(os.Stderr, "Error: can not get current working directory.")
-			panic(err)
+			fmt.Fprint(os.Stderr, "Error: can not get current working directory.\n")
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
 		viper.AddConfigPath(wd)
 		viper.SetConfigType("yaml")
@@ -63,7 +65,8 @@ func initConfig() {
 	viper.SetEnvPrefix("GREATINGCLI")
 
 	if err := viper.ReadInConfig(); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: can not read cli-config from %s.", viper.ConfigFileUsed())
-		panic(err)
+		fmt.Fprintf(os.Stderr, "Error: can not read cli-config from %s\n", viper.ConfigFileUsed())
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 }
