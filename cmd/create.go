@@ -7,23 +7,34 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/go-git/go-git/v5"
+
 	"github.com/spf13/cobra"
 )
 
-// TODO: add git init option
-var include_mobile bool
+var gitInit bool
+var includeMobile bool
 var createCmd = &cobra.Command{
 	Use:   "create",
 	Short: "create web publish project",
 	Long:  "create web publish project (can specify settings)",
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		// create default project directory
+		// create project directory
 		var project_name = args[0]
-		if err := os.Mkdir(project_name, os.ModePerm); err != nil {
-			fmt.Println(err)
-			os.Exit(1)
+		if gitInit {
+			// create git repository
+			if _, err := git.PlainInit(project_name, false); err != nil {
+				fmt.Printf("Error: can not git init in directory.\n%s", err)
+				os.Exit(1)
+			}
+		} else {
+			if err := os.Mkdir(project_name, os.ModePerm); err != nil {
+				fmt.Println(err)
+				os.Exit(1)
+			}
 		}
+
 		// create config.json in project directory
 		if err := config.CreateProjectConfig(project_name); err != nil {
 			fmt.Println(err)
@@ -54,7 +65,7 @@ var createCmd = &cobra.Command{
 			os.Exit(1)
 		}
 		// create mo contents
-		if include_mobile {
+		if includeMobile {
 			if err := internal.CreateTemplate(project_name, contents_folder_path, "mo"); err != nil {
 				fmt.Println(err)
 				os.Exit(1)
@@ -64,5 +75,6 @@ var createCmd = &cobra.Command{
 }
 
 func init() {
-	createCmd.Flags().BoolVarP(&include_mobile, "include-mobile", "m", false, "include mobile page in project")
+	createCmd.Flags().BoolVar(&gitInit, "git", false, "create project as a git repository")
+	createCmd.Flags().BoolVarP(&includeMobile, "include-mobile", "m", false, "include mobile page in project")
 }
