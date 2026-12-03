@@ -71,6 +71,15 @@ var createCmd = &cobra.Command{
 				os.Exit(1)
 			}
 		}
+
+		// create .gitignore
+		if gitInit {
+			if err := os.WriteFile(filepath.Join(project_name, ".gitignore"), []byte(""), os.ModePerm); err != nil {
+				fmt.Printf("Error: Can not create file %s.\n%s", filepath.Join(project_name, ".gitignore"))
+				fmt.Println(err)
+				os.Exit(1)
+			}
+		}
 	},
 }
 
