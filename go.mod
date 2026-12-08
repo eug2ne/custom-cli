@@ -1,4 +1,4 @@
-module greating-cli
+module custom-cli
 
 go 1.27.4
 

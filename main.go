@@ -1,7 +1,7 @@
 package main
 
 import (
-	"greating-cli/cmd"
+	"custom-cli/cmd"
 )
 
 func main() {

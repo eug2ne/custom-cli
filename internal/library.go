@@ -2,8 +2,8 @@ package internal
 
 import (
 	"archive/zip"
+	"custom-cli/checks"
 	"fmt"
-	"greating-cli/checks"
 	"io"
 	"io/fs"
 	"os"

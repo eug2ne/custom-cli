@@ -1,9 +1,9 @@
 package cmd
 
 import (
+	"custom-cli/internal"
+	"custom-cli/internal/config"
 	"fmt"
-	"greating-cli/internal"
-	"greating-cli/internal/config"
 	"os"
 
 	"github.com/spf13/cobra"

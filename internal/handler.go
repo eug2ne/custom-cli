@@ -10,11 +10,14 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
+	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/device"
 )
 
 var mo_regex string = `Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile`
+var domain_regex *regexp.Regexp = regexp.MustCompile(`https://[^/]+`)
 var content_regex *regexp.Regexp = regexp.MustCompile(`<div id="promotion-page">(?:.|\s)*?<\/div>\s+<style>(?:.|\s)*?<\/style>`)
 
 func localHandler(path string) func(w http.ResponseWriter, r *http.Request) {
@@ -56,12 +59,36 @@ func localHandler(path string) func(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func setCookies(ctx context.Context, url string, cookie string) error {
+	domain := domain_regex.Find([]byte(url))
+	cookieList := regexp.MustCompile(`[;=\s]`).Split(cookie, -1)
+	if err := chromedp.Do(ctx,
+		chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+			for i := 0; i < len(cookieList); i += 2 {
+				_, err := cdp.Call(ctx, t, network.SetCookie, network.SetCookieParams{
+					Name:   cookieList[i],
+					Value:  cookieList[i+1],
+					Domain: string(domain),
+				})
+				if err != nil {
+					return fmt.Errorf("[ERR] Cookie Error: failed to set %s with value %s.\n%s", cookieList[i], cookieList[i+1], err)
+				}
+			}
+			return nil
+		}),
+	); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func RunLocal(port int16, path string) {
 	http.HandleFunc("/", localHandler(path))
 	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%v", port), nil))
 }
 
-func RunRemote(url string, tag string, path string, mo bool) error {
+func RunRemote(url string, tag string, path string, cookie string, mo bool) error {
 	// get pc, mo content from path
 	var pcHtml string
 	pcByte, err := os.ReadFile(filepath.Join(path, "pc/index.html"))
@@ -69,14 +96,12 @@ func RunRemote(url string, tag string, path string, mo bool) error {
 		return fmt.Errorf("[ERR] File Error: Can not find /pc/index.html from %s.\n%s", path, err.Error())
 	}
 	pcByte = content_regex.Find(pcByte)
-	pcByte = regexp.MustCompile(`\s`).ReplaceAll(pcByte, []byte("")) // remove all space letters
 	pcHtml = string(pcByte)
 
 	var moHtml string
 	moByte, err := os.ReadFile(filepath.Join(path, "mo/index.html"))
 	if err == nil {
 		moByte = content_regex.Find(moByte)
-		moByte = regexp.MustCompile(`\s`).ReplaceAll(moByte, []byte("")) // remove all space letters
 		moHtml = string(moByte)
 	}
 
@@ -84,23 +109,35 @@ func RunRemote(url string, tag string, path string, mo bool) error {
 	ctx, cancel := chromedp.NewContext(context.Background(), chromedp.WithVisibleWindow())
 	defer cancel()
 
+	// add cookie to ctx
+	if len(cookie) > 0 {
+		if err := setCookies(ctx, url, cookie); err != nil {
+			return err
+		}
+	}
+
+	// BUG: chromedp.Evaluate can not be used to replace innerHTML with content
 	if mo && len(moHtml) != 0 {
 		if err := chromedp.Do(ctx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url),
 			chromedp.WaitVisible(tag),
-			chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`document.querySelector('%[1]s').innerHTML = '%[2]s';`,
-				tag, moHtml)),
+			chromedp.SetAttributeValue(chromedp.CSS(tag), "InnerHTML", moHtml),
+			// chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`document.querySelector('%[1]s').innerHTML = '%[2]s';`,
+			// 	tag, moHtml)),
 		); err != nil {
 			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	} else {
 		if err := chromedp.Do(ctx, chromedp.Navigate(url),
 			chromedp.WaitVisible(tag),
-			chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`document.querySelector('%[1]s').innerHTML = '%[2]s';`,
-				tag, pcHtml)),
+			chromedp.SetAttributeValue(chromedp.CSS(tag), "InnerHTML", pcHtml),
+			// chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`document.querySelector('%[1]s').innerHTML = '%[2]s';`,
+			// 	tag, pcHtml)),
 		); err != nil {
 			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	}
+
+	chromedp.WaitClosed(ctx)
 
 	return nil
 }

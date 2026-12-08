@@ -1,9 +1,9 @@
 package cmd
 
 import (
+	"custom-cli/internal"
+	"custom-cli/internal/config"
 	"fmt"
-	"greating-cli/internal"
-	"greating-cli/internal/config"
 	"os"
 	"path/filepath"
 
@@ -54,7 +54,7 @@ var serveCmd = &cobra.Command{
 			}
 			path := filepath.Join(wd, "contents")
 			// run content in remote url
-			if err := internal.RunRemote(remote_url, remote_tag, path, mobile); err != nil {
+			if err := internal.RunRemote(remote_url, remote_tag, path, cookie, mobile); err != nil {
 				fmt.Println(err)
 				os.Exit(1)
 			}
