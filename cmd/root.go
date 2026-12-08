@@ -8,6 +8,8 @@ import (
 	"github.com/spf13/viper"
 )
 
+// TODO: create command for setting cli config + default project config
+
 var rootCmd = &cobra.Command{
 	Use:   "greating-cli",
 	Short: "custom CLI for web publish task at greating",
@@ -46,7 +48,7 @@ func initConfig() {
 	} else {
 		wd, err := os.Getwd()
 		if err != nil {
-			fmt.Fprint(os.Stderr, "Error: can not get current working directory.\n")
+			fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -65,7 +67,7 @@ func initConfig() {
 	viper.SetEnvPrefix("GREATINGCLI")
 
 	if err := viper.ReadInConfig(); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: can not read cli-config from %s\n", viper.ConfigFileUsed())
+		fmt.Fprintf(os.Stderr, "[ERR] Config Error: can not read cli-config from %s\n", viper.ConfigFileUsed())
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

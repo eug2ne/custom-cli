@@ -3,6 +3,7 @@ package internal
 import (
 	"archive/zip"
 	"fmt"
+	"greating-cli/checks"
 	"io"
 	"io/fs"
 	"os"
@@ -51,11 +52,14 @@ func getVersion(path string) (string, error) {
 
 	var versions []string
 	for _, f := range files {
-		version := versionRegex.Find([]byte(strings.Split(f, "_")[1]))
+		split := strings.Split(f, "_")
+		version := versionRegex.Find([]byte(split[len(split)-1]))
 		versions = append(versions, string(version))
 	}
 	slices.Sort(versions)
-	v = updateVersion(versions[len(versions)-1])
+	if len(versions) != 0 {
+		v = updateVersion(versions[len(versions)-1])
+	}
 
 	return v, nil
 }
@@ -70,26 +74,34 @@ func CreateTemplate(projectName string, folderPath string, mode string) error {
 
 		// create files
 		if err := os.WriteFile(filepath.Join(folderPath, mode, "index.html"), template_byte, os.ModePerm); err != nil {
-			return fmt.Errorf("Error: Can not create file %s.\n%s", filepath.Join(folderPath, mode, "index.html"), err.Error())
+			return fmt.Errorf("[ERR] File Error: Can not create file %s.\n%s", filepath.Join(folderPath, mode, "index.html"), err.Error())
 		}
 		if err := os.WriteFile(filepath.Join(folderPath, mode, "style.css"), []byte(""), os.ModePerm); err != nil {
-			return fmt.Errorf("Error: Can not create file %s.\n%s", filepath.Join(folderPath, mode, "style.css"), err.Error())
+			return fmt.Errorf("[ERR] File Error: Can not create file %s.\n%s", filepath.Join(folderPath, mode, "style.css"), err.Error())
 		}
 	} else if strings.HasSuffix(folderPath, mode) {
 		if err := os.WriteFile(filepath.Join(folderPath, "index.html"), template_byte, os.ModePerm); err != nil {
-			return fmt.Errorf("Error: Can not create file %s.\n%s", filepath.Join(folderPath, "index.html"), err.Error())
+			return fmt.Errorf("[ERR] File Error: Can not create file %s.\n%s", filepath.Join(folderPath, "index.html"), err.Error())
 		}
 		if err := os.WriteFile(filepath.Join(folderPath, "style.css"), []byte(""), os.ModePerm); err != nil {
-			return fmt.Errorf("Error: Can not create file %s.\n%s", filepath.Join(folderPath, "style.css"), err.Error())
+			return fmt.Errorf("[ERR] File Error: Can not create file %s.\n%s", filepath.Join(folderPath, "style.css"), err.Error())
 		}
 	} else {
-		return fmt.Errorf("Error: %s %s are not correct folderPath and mode.", folderPath, mode)
+		return fmt.Errorf("[ERR] File Error: %s %s are not correct folderPath and mode.", folderPath, mode)
 	}
 
 	return nil
 }
 
-func ExportContents(wd string, projectName string, ver string) (string, error) {
+func ExportContents(wd string, projectName string, ver string, force bool) (string, error) {
+	// run content checks
+	if !force {
+		pass, err := checks.CheckImgUrl(wd)
+		if !pass || err != nil {
+			return "", err
+		}
+	} // if force, bypass content checks
+
 	var contentsPath string = filepath.Join(wd, "contents")
 	var pcSource *os.File
 	var moSource *os.File

@@ -33,7 +33,7 @@ var serveCmd = &cobra.Command{
 		if !remote {
 			wd, err := os.Getwd()
 			if err != nil {
-				fmt.Fprint(os.Stderr, "Error: can not get current working directory.\n")
+				fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
 			}
@@ -43,12 +43,12 @@ var serveCmd = &cobra.Command{
 			internal.RunLocal(port, path)
 		} else {
 			if remote_url == "" {
-				fmt.Println("Error: url was not provided or found in config.")
+				fmt.Println("[ERR] Error: url was not provided or found in config.")
 				os.Exit(1)
 			}
 			wd, err := os.Getwd()
 			if err != nil {
-				fmt.Fprint(os.Stderr, "Error: can not get current working directory.\n")
+				fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
 			}
@@ -67,7 +67,7 @@ func init() {
 	var err error
 	pViper, err = config.GetProjectViper()
 	if err != nil {
-		fmt.Fprint(os.Stderr, "Error: can not create project viper.\n")
+		fmt.Fprint(os.Stderr, "[ERR] Config Error: can not create project viper.\n")
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

@@ -25,7 +25,7 @@ var createCmd = &cobra.Command{
 		if gitInit {
 			// create git repository
 			if _, err := git.PlainInit(project_name, false); err != nil {
-				fmt.Fprint(os.Stderr, "Error: can not create git repository.\n")
+				fmt.Fprint(os.Stderr, "[ERR] Git Error: can not create git repository.\n")
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
 			}
@@ -76,7 +76,7 @@ var createCmd = &cobra.Command{
 		// create .gitignore
 		if gitInit {
 			if err := os.WriteFile(filepath.Join(project_name, ".gitignore"), []byte(""), os.ModePerm); err != nil {
-				fmt.Fprintf(os.Stderr, "Error: Can not create file %s.\n", filepath.Join(project_name, ".gitignore"))
+				fmt.Fprintf(os.Stderr, "[ERR] File Error: Can not create file %s.\n", filepath.Join(project_name, ".gitignore"))
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
 			}
