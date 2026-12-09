@@ -15,10 +15,10 @@ func checkUrl(url []byte) error {
 	// check if url is local/remote
 	if m, err := regexp.Match(`https://`, url); !m || err != nil {
 		if !m {
-			return fmt.Errorf("[ERR] Export Error: local url used in index.html.\n")
+			return fmt.Errorf("[ERR] Error: local url used in index.html.\n")
 		}
 		if err != nil {
-			return fmt.Errorf("[ERR] Export Error: can not check if %s is local url.\n%s", string(url), err)
+			return fmt.Errorf("[ERR] Error: can not check if %s is local url.\n%s", string(url), err)
 		}
 	}
 
@@ -36,11 +36,11 @@ func checkUrl(url []byte) error {
 	}
 
 	if res.StatusCode == 404 {
-		return fmt.Errorf("[ERR] Export Error: %s is not available.\n", string(url))
+		return fmt.Errorf("[ERR] Error: %s is not available.\n", string(url))
 	}
 	if m, err := regexp.Match(`image/.*`, []byte(res.Header.Get("Content-Type"))); !m || err != nil {
 		if !m {
-			return fmt.Errorf("[ERR] Export Error: %s does not return image.\n", string(url))
+			return fmt.Errorf("[ERR] Error: %s does not return image.\n", string(url))
 		}
 	}
 

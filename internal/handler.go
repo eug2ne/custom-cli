@@ -18,13 +18,13 @@ import (
 
 var mo_regex string = `Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile`
 var domain_regex *regexp.Regexp = regexp.MustCompile(`https://[^/]+`)
-var content_regex *regexp.Regexp = regexp.MustCompile(`<div id="promotion-page">(?:.|\s)*?<\/div>\s+<style>(?:.|\s)*?<\/style>`)
+var content_regex *regexp.Regexp = regexp.MustCompile(`<div id="promotion-page">(?:.|\s)*<\/div>\s+`)
 
 func localHandler(path string) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// get content from path
 		var pcInfo os.FileInfo
-		pcHtml, err := os.Open(filepath.Join(path, "pc/index.html"))
+		pcHtml, err := os.Open(filepath.Join(path, "contents/pc/index.html"))
 		if err != nil {
 			http.Error(w, err.Error(), 404)
 			return
@@ -37,7 +37,7 @@ func localHandler(path string) func(w http.ResponseWriter, r *http.Request) {
 		}
 
 		var moInfo os.FileInfo
-		moHtml, err := os.Open(filepath.Join(path, "mo/index.html"))
+		moHtml, err := os.Open(filepath.Join(path, "contents/mo/index.html"))
 		if err == nil {
 			defer moHtml.Close()
 			moInfo, err = moHtml.Stat()
@@ -84,6 +84,22 @@ func setCookies(ctx context.Context, url string, cookie string) error {
 }
 
 func RunLocal(port int16, path string) {
+	// serve style
+	http.HandleFunc("/style", func(w http.ResponseWriter, r *http.Request) {
+		// check if request is from pc/mo
+		match, _ := regexp.MatchString(mo_regex, r.UserAgent())
+		if _, err := os.Open(filepath.Join(path, "contents/mo/style.css")); err == nil && match {
+			// serve mo/style.css
+			http.ServeFile(w, r, filepath.Join(path, "contents/mo/style.css"))
+		} else {
+			// serve pc/style.css
+			http.ServeFile(w, r, filepath.Join(path, "contents/pc/style.css"))
+		}
+	})
+	// serve assets
+	fs := http.FileServer(http.Dir(filepath.Join(path, "assets")))
+	http.Handle("/assets/", http.StripPrefix("/assets/", fs))
+	// serve html
 	http.HandleFunc("/", localHandler(path))
 	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%v", port), nil))
 }
@@ -110,7 +126,7 @@ func RunRemote(url string, tag string, path string, cookie string, mo bool) erro
 	defer cancel()
 
 	// add cookie to ctx
-	if len(cookie) > 0 {
+	if len(cookie) != 0 {
 		if err := setCookies(ctx, url, cookie); err != nil {
 			return err
 		}
@@ -120,17 +136,14 @@ func RunRemote(url string, tag string, path string, cookie string, mo bool) erro
 	if mo && len(moHtml) != 0 {
 		if err := chromedp.Do(ctx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url),
 			chromedp.WaitVisible(tag),
-			chromedp.SetAttributeValue(chromedp.CSS(tag), "innerhtml", moHtml),
-			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;",
-				tag, moHtml)),
+			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;", tag, moHtml)),
 		); err != nil {
 			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	} else {
 		if err := chromedp.Do(ctx, chromedp.Navigate(url),
 			chromedp.WaitVisible(tag),
-			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;",
-				tag, pcHtml)),
+			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;", tag, pcHtml)),
 		); err != nil {
 			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}

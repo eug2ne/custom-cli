@@ -30,26 +30,20 @@ var serveCmd = &cobra.Command{
 			fmt.Fprint(os.Stderr, "Saved flags to project config.\n")
 		}
 
+		wd, err := os.Getwd()
+		if err != nil {
+			fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
 		if !remote {
-			wd, err := os.Getwd()
-			if err != nil {
-				fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
-				fmt.Fprintln(os.Stderr, err)
-				os.Exit(1)
-			}
-			path := filepath.Join(wd, "contents")
 			// run content in local server (default)
 			fmt.Printf("Server starting on localhost:%d\n", port)
-			internal.RunLocal(port, path)
+			internal.RunLocal(port, wd)
 		} else {
 			if remote_url == "" {
-				fmt.Println("[ERR] Error: url was not provided or found in config.")
-				os.Exit(1)
-			}
-			wd, err := os.Getwd()
-			if err != nil {
-				fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
-				fmt.Fprintln(os.Stderr, err)
+				fmt.Println("[ERR] Error: url was not provided or found in config.json.")
 				os.Exit(1)
 			}
 			path := filepath.Join(wd, "contents")
