@@ -61,7 +61,6 @@ func initConfig() {
 	viper.SetDefault("default_config.version", "1.0.0")
 	viper.SetDefault("default_config.local.port", "3000")
 	viper.SetDefault("default_config.remote.url", "")
-	viper.SetDefault("default_config.remote.tag", "body")
 
 	viper.AutomaticEnv()
 	viper.SetEnvPrefix("GREATINGCLI")

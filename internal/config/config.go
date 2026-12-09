@@ -29,7 +29,6 @@ func CreateProjectConfig(project_name string) error {
 	defaultConfig.version = viper.GetString("default_config.version")
 	defaultConfig.local.port = int16(viper.GetInt("default_config.local.port"))
 	defaultConfig.remote.url = viper.GetString("default_config.remote.url")
-	defaultConfig.remote.tag = viper.GetString("default_config.remote.tag")
 
 	// create project viper
 	pViper := viper.New()
@@ -37,7 +36,6 @@ func CreateProjectConfig(project_name string) error {
 	pViper.Set("version", defaultConfig.version)
 	pViper.SetDefault("local.port", defaultConfig.local.port)
 	pViper.SetDefault("remote.url", defaultConfig.remote.url)
-	pViper.SetDefault("remote.tag", defaultConfig.remote.tag)
 
 	wd, err := os.Getwd()
 	if err != nil {

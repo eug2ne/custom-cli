@@ -18,6 +18,7 @@ var remote_url string
 var remote_tag string
 var cookie string
 var save bool
+
 var pViper *viper.Viper
 var serveCmd = &cobra.Command{
 	Use:   "serve",
@@ -26,6 +27,11 @@ var serveCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		if save {
 			// save any flags defined to project config
+			if mobile {
+				pViper.Set("remote.tag.mo", remote_tag)
+			} else {
+				pViper.Set("remote.tag.pc", remote_tag)
+			}
 			pViper.WriteConfig()
 			fmt.Fprint(os.Stderr, "Saved flags to project config.\n")
 		}
@@ -47,6 +53,14 @@ var serveCmd = &cobra.Command{
 				os.Exit(1)
 			}
 			path := filepath.Join(wd, "contents")
+
+			// get remote_tag
+			if mobile && pViper.Get("remote.tag.mo") != nil && !cmd.Flags().Changed("tag") {
+				remote_tag = pViper.GetString("remote.tag.mo")
+			} else if pViper.Get("remote.tag.pc") != nil && !cmd.Flags().Changed("tag") {
+				remote_tag = pViper.GetString("remote.tag.pc")
+			}
+
 			// run content in remote url
 			if err := internal.RunRemote(remote_url, remote_tag, path, cookie, mobile); err != nil {
 				fmt.Println(err)
@@ -76,10 +90,9 @@ func init() {
 	// remote_url, remote_tag
 	serveCmd.Flags().StringVarP(&remote_url, "url", "u", pViper.GetString("remote.url"), "define remote url used for remote rendering")
 	pViper.BindPFlag("remote.url", serveCmd.Flag("url"))
-	serveCmd.Flags().StringVarP(&remote_tag, "tag", "t", pViper.GetString("remote.tag"), "define the tag where the html content will be copied in the remote url")
-	pViper.BindPFlag("remote.tag", serveCmd.Flag("tag"))
+	serveCmd.Flags().StringVarP(&remote_tag, "tag", "t", "body", "define the tag where the html content will be copied in the remote url")
 	// cookie flag
-	serveCmd.Flags().StringVarP(&cookie, "cookie", "c", pViper.GetString("remote.cookie"), "define cookie for remote url")
+	serveCmd.Flags().StringVar(&cookie, "cookie", pViper.GetString("remote.cookie"), "define cookie for remote url")
 	pViper.BindPFlag("remote.cookie", serveCmd.Flag("cookie"))
 
 	// save flag

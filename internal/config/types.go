@@ -13,7 +13,10 @@ type DefaultConfig struct {
 	} `yaml: "local"`
 	remote struct {
 		url string `yaml: "url"`
-		tag string `yaml: "tag"`
+		tag struct {
+			pc string `yaml: "pc"`
+			mo string `yaml: "mo"`
+		} `yaml: "tag"`
 	} `yaml: "remote"`
 }
 
@@ -24,8 +27,11 @@ type ProjectConfig struct {
 		port int16 `json: "port"`
 	} `json: "local"`
 	remote struct {
-		url    string `json: "url"`
-		tag    string `json: "tag"`
+		url string `json: "url"`
+		tag struct {
+			pc string `json: "pc"`
+			mo string `json: "mo"`
+		} `json: "tag"`
 		cookie string `json: "cookie"`
 	} `json: "remote"`
 	github string `json: "github"`

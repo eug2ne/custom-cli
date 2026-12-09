@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/chromedp/cdproto/cdp"
@@ -132,22 +133,36 @@ func RunRemote(url string, tag string, path string, cookie string, mo bool) erro
 		}
 	}
 
-	// BUG: chromedp.Evaluate can not be used to replace innerHTML with content
+	// apply timeout to page render
+	renderCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	fmt.Println("remote rendering start...\n")
+	// TODO: add ascii art loading bar
 	if mo && len(moHtml) != 0 {
-		if err := chromedp.Do(ctx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url),
-			chromedp.WaitVisible(tag),
+		if err := chromedp.Do(renderCtx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url),
+			chromedp.WaitReady(tag),
 			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;", tag, moHtml)),
 		); err != nil {
-			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+			if strings.ToLower(err.Error()) == "context deadline exceeded" {
+				return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s not available in browser page document", url, tag)
+			} else {
+				return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+			}
 		}
 	} else {
-		if err := chromedp.Do(ctx, chromedp.Navigate(url),
-			chromedp.WaitVisible(tag),
+		if err := chromedp.Do(renderCtx, chromedp.Navigate(url),
+			chromedp.WaitReady(tag),
 			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;", tag, pcHtml)),
 		); err != nil {
-			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+			if strings.ToLower(err.Error()) == "context deadline exceeded" {
+				return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s not available in browser page document", url, tag)
+			} else {
+				return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+			}
 		}
 	}
+	fmt.Println("remote rendering complete!")
 
 	chromedp.WaitClosed(ctx)
 

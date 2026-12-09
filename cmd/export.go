@@ -16,6 +16,7 @@ import (
 var projectName string
 var fVersion string
 var force bool
+
 var exportCmd = &cobra.Command{
 	Use:   "export",
 	Short: "export contents",

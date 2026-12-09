@@ -14,6 +14,7 @@ import (
 
 var gitInit bool
 var includeMobile bool
+
 var createCmd = &cobra.Command{
 	Use:   "create",
 	Short: "create web publish project",
