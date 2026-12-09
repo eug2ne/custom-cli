@@ -61,10 +61,10 @@ func localHandler(path string) func(w http.ResponseWriter, r *http.Request) {
 
 func setCookies(ctx context.Context, url string, cookie string) error {
 	domain := domain_regex.Find([]byte(url))
-	cookieList := regexp.MustCompile(`[;=\s]`).Split(cookie, -1)
+	cookieList := regexp.MustCompile(`[;=]`).Split(regexp.MustCompile(`\s`).ReplaceAllString(cookie, ""), -1)
 	if err := chromedp.Do(ctx,
 		chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
-			for i := 0; i < len(cookieList); i += 2 {
+			for i := 0; i < len(cookieList)-2; i += 2 {
 				_, err := cdp.Call(ctx, t, network.SetCookie, network.SetCookieParams{
 					Name:   cookieList[i],
 					Value:  cookieList[i+1],
@@ -120,18 +120,17 @@ func RunRemote(url string, tag string, path string, cookie string, mo bool) erro
 	if mo && len(moHtml) != 0 {
 		if err := chromedp.Do(ctx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url),
 			chromedp.WaitVisible(tag),
-			chromedp.SetAttributeValue(chromedp.CSS(tag), "InnerHTML", moHtml),
-			// chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`document.querySelector('%[1]s').innerHTML = '%[2]s';`,
-			// 	tag, moHtml)),
+			chromedp.SetAttributeValue(chromedp.CSS(tag), "innerhtml", moHtml),
+			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;",
+				tag, moHtml)),
 		); err != nil {
 			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	} else {
 		if err := chromedp.Do(ctx, chromedp.Navigate(url),
 			chromedp.WaitVisible(tag),
-			chromedp.SetAttributeValue(chromedp.CSS(tag), "InnerHTML", pcHtml),
-			// chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`document.querySelector('%[1]s').innerHTML = '%[2]s';`,
-			// 	tag, pcHtml)),
+			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;",
+				tag, pcHtml)),
 		); err != nil {
 			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
