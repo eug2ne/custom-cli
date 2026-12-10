@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+// TODO: extend check to hyperlink url
+
 var imgTagRegex *regexp.Regexp = regexp.MustCompile(`<img.*\bsrc="(.+?)"\B.*>`)
 
 func checkUrl(url []byte) error {

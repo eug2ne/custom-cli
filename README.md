@@ -11,6 +11,22 @@ custom-cli create /project_name/ -m --git
 ```
 create project directory with /project_name/ under current directory. project directory has following default structure.
 
+```text
+example_project
+│ config.json
+├─assets/
+│       // this is where all the local assets (img, fonts, etc) are stored
+├─contents/
+│  ├─mo/
+│  │    index.html
+│  │    style.css
+│  └─pc/
+│       index.html
+│       style.css
+└─versions/
+│       // this is where all the exported .zip files are stored
+```
+
 - ```-m``` (opt.): create mo/index.html, mo/style.css under contents/
 - ```--git``` (opt.): create project directory as Git repository
 

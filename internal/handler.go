@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/chromedp/cdproto/cdp"
@@ -60,13 +59,13 @@ func localHandler(path string) func(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func setCookies(ctx context.Context, url string, cookie string) error {
+func setCookies(pageCtx context.Context, url string, cookie string) error {
 	domain := domain_regex.Find([]byte(url))
 	cookieList := regexp.MustCompile(`[;=]`).Split(regexp.MustCompile(`\s`).ReplaceAllString(cookie, ""), -1)
-	if err := chromedp.Do(ctx,
-		chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+	if err := chromedp.Do(pageCtx,
+		chromedp.Func(func(pageCtx context.Context, t *chromedp.Target) error {
 			for i := 0; i < len(cookieList)-2; i += 2 {
-				_, err := cdp.Call(ctx, t, network.SetCookie, network.SetCookieParams{
+				_, err := cdp.Call(pageCtx, t, network.SetCookie, network.SetCookieParams{
 					Name:   cookieList[i],
 					Value:  cookieList[i+1],
 					Domain: string(domain),
@@ -80,6 +79,40 @@ func setCookies(ctx context.Context, url string, cookie string) error {
 	); err != nil {
 		return err
 	}
+
+	return nil
+}
+
+func remoteRenderer(pageCtx context.Context, url string, tag string, html string, css string, mo bool) error {
+	// create renderCtx with timeout
+	renderCtx, cancel := context.WithTimeout(pageCtx, 10*time.Second)
+	defer cancel()
+
+	if mo && len(html) != 0 {
+		// open url page using pageCtx
+		if err := chromedp.Do(pageCtx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url), chromedp.WaitReady(tag)); err != nil {
+			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+		}
+		// render page using renderCtx
+		if err := chromedp.Do(renderCtx,
+			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s\n<style>\n%[3]s\n</style>`;", tag, html, css)),
+		); err != nil {
+			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+		}
+	} else {
+		// open url page using pageCtx
+		if err := chromedp.Do(pageCtx, chromedp.Navigate(url), chromedp.WaitReady(tag)); err != nil {
+			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+		}
+		// render page using renderCtx
+		if err := chromedp.Do(renderCtx,
+			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s\n<style>\n%[3]s\n</style>`;", tag, html, css)),
+		); err != nil {
+			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+		}
+	}
+	renderCtx.Done()
+	fmt.Println("remote rendering complete!")
 
 	return nil
 }
@@ -114,6 +147,12 @@ func RunRemote(url string, tag string, path string, cookie string, mo bool) erro
 	}
 	pcByte = content_regex.Find(pcByte)
 	pcHtml = string(pcByte)
+	var pcCSS string
+	pcByte, err = os.ReadFile(filepath.Join(path, "pc/style.css"))
+	if err != nil {
+		return fmt.Errorf("[ERR] File Error: Can not find /pc/style.css from %s.\n%s", path, err.Error())
+	}
+	pcCSS = string(pcByte)
 
 	var moHtml string
 	moByte, err := os.ReadFile(filepath.Join(path, "mo/index.html"))
@@ -121,50 +160,56 @@ func RunRemote(url string, tag string, path string, cookie string, mo bool) erro
 		moByte = content_regex.Find(moByte)
 		moHtml = string(moByte)
 	}
+	var moCSS string
+	moByte, err = os.ReadFile(filepath.Join(path, "mo/style.css"))
+	if err == nil {
+		moCSS = string(moByte)
+	}
 
-	// open url page chromedp
-	ctx, cancel := chromedp.NewContext(context.Background(), chromedp.WithVisibleWindow())
+	// create pageCtx using chromedp
+	pageCtx, cancel := chromedp.NewContext(context.Background(), chromedp.WithVisibleWindow())
 	defer cancel()
 
-	// add cookie to ctx
+	// add cookie to pageCtx
 	if len(cookie) != 0 {
-		if err := setCookies(ctx, url, cookie); err != nil {
+		if err := setCookies(pageCtx, url, cookie); err != nil {
 			return err
 		}
 	}
 
 	// apply timeout to page render
-	renderCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	renderCtx, cancel := context.WithTimeout(pageCtx, 10*time.Second)
 	defer cancel()
 
 	fmt.Println("remote rendering start...\n")
 	// TODO: add ascii art loading bar
 	if mo && len(moHtml) != 0 {
-		if err := chromedp.Do(renderCtx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url),
-			chromedp.WaitReady(tag),
-			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;", tag, moHtml)),
+		// open url page using pageCtx
+		if err := chromedp.Do(pageCtx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url), chromedp.WaitReady(tag)); err != nil {
+			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+		}
+		// render page using renderCtx
+		if err := chromedp.Do(renderCtx,
+			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s\n<style>\n%[3]s\n</style>`;", tag, moHtml, moCSS)),
 		); err != nil {
-			if strings.ToLower(err.Error()) == "context deadline exceeded" {
-				return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s not available in browser page document", url, tag)
-			} else {
-				return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
-			}
+			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	} else {
-		if err := chromedp.Do(renderCtx, chromedp.Navigate(url),
-			chromedp.WaitReady(tag),
-			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s`;", tag, pcHtml)),
+		// open url page using pageCtx
+		if err := chromedp.Do(pageCtx, chromedp.Navigate(url), chromedp.WaitReady(tag)); err != nil {
+			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
+		}
+		// render page using renderCtx
+		if err := chromedp.Do(renderCtx,
+			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s\n<style>\n%[3]s\n</style>`;", tag, pcHtml, pcCSS)),
 		); err != nil {
-			if strings.ToLower(err.Error()) == "context deadline exceeded" {
-				return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s not available in browser page document", url, tag)
-			} else {
-				return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
-			}
+			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
 		}
 	}
+	renderCtx.Done()
 	fmt.Println("remote rendering complete!")
 
-	chromedp.WaitClosed(ctx)
+	chromedp.WaitClosed(pageCtx)
 
 	return nil
 }
