@@ -16,10 +16,6 @@ import (
 	"github.com/chromedp/chromedp/device"
 )
 
-var mo_regex string = `Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile`
-var domain_regex *regexp.Regexp = regexp.MustCompile(`https://[^/]+`)
-var content_regex *regexp.Regexp = regexp.MustCompile(`<div id="promotion-page">(?:.|\s)*<\/div>\s+`)
-
 func localHandler(path string) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// get content from path
@@ -79,40 +75,6 @@ func setCookies(pageCtx context.Context, url string, cookie string) error {
 	); err != nil {
 		return err
 	}
-
-	return nil
-}
-
-func remoteRenderer(pageCtx context.Context, url string, tag string, html string, css string, mo bool) error {
-	// create renderCtx with timeout
-	renderCtx, cancel := context.WithTimeout(pageCtx, 10*time.Second)
-	defer cancel()
-
-	if mo && len(html) != 0 {
-		// open url page using pageCtx
-		if err := chromedp.Do(pageCtx, chromedp.Emulate(device.GalaxyS9), chromedp.Navigate(url), chromedp.WaitReady(tag)); err != nil {
-			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
-		}
-		// render page using renderCtx
-		if err := chromedp.Do(renderCtx,
-			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s\n<style>\n%[3]s\n</style>`;", tag, html, css)),
-		); err != nil {
-			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
-		}
-	} else {
-		// open url page using pageCtx
-		if err := chromedp.Do(pageCtx, chromedp.Navigate(url), chromedp.WaitReady(tag)); err != nil {
-			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
-		}
-		// render page using renderCtx
-		if err := chromedp.Do(renderCtx,
-			chromedp.Evaluate[chromedp.Void](fmt.Sprintf("document.querySelector('%[1]s').innerHTML = `%[2]s\n<style>\n%[3]s\n</style>`;", tag, html, css)),
-		); err != nil {
-			return fmt.Errorf("[ERR] Browser Error: Error occured while rendering browser page from %s.\n%s", url, err.Error())
-		}
-	}
-	renderCtx.Done()
-	fmt.Println("remote rendering complete!")
 
 	return nil
 }

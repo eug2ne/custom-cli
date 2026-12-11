@@ -15,7 +15,6 @@ import (
 
 	"github.com/spf13/viper"
 	"github.com/yosssi/gohtml"
-	"golang.org/x/net/html"
 )
 
 type templData struct {
@@ -30,6 +29,9 @@ type expData struct {
 	CSS         template.CSS
 }
 
+var mo_regex string = `Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile`
+var domain_regex *regexp.Regexp = regexp.MustCompile(`https://[^/]+`)
+var content_regex *regexp.Regexp = regexp.MustCompile(`<div id="promotion-page">(?:.|\s)*<\/div>\s+`)
 var versionRegex *regexp.Regexp = regexp.MustCompile(`[0-9]{1}.[0-9]{1}.[0-9]{1}`)
 
 func updateVersion(v string) string {
@@ -61,50 +63,6 @@ func getVersion(path string) (string, error) {
 	}
 
 	return v, nil
-}
-
-func prettifyContent(raw string, indent string) (pretty string, err error) {
-	r := strings.NewReader(raw)
-	z := html.NewTokenizer(r)
-	pretty = ""
-	depth := 0
-	prevToken := html.CommentToken
-	for {
-		tt := z.Next()
-		tokenString := string(z.Raw())
-
-		// strip away newlines
-		if tt == html.TextToken {
-			stripped := strings.Trim(tokenString, "\n")
-			if len(stripped) == 0 {
-				continue
-			}
-		}
-
-		if tt == html.EndTagToken {
-			depth -= 1
-		}
-
-		if tt != html.TextToken {
-			if prevToken != html.TextToken {
-				pretty += "\n"
-				for i := 0; i < depth; i++ {
-					pretty += indent
-				}
-			}
-		}
-
-		pretty += tokenString
-
-		// last token
-		if tt == html.ErrorToken {
-			break
-		} else if tt == html.StartTagToken {
-			depth += 1
-		}
-		prevToken = tt
-	}
-	return strings.Trim(pretty, "\n"), nil
 }
 
 func getContents(path string) ([]string, error) {
