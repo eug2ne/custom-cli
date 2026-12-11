@@ -2,10 +2,9 @@ package internal
 
 import (
 	"archive/zip"
-	"bytes"
 	"custom-cli/checks"
 	"fmt"
-	"io"
+	"html/template"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -15,20 +14,21 @@ import (
 	"strings"
 
 	"github.com/spf13/viper"
+	"github.com/yosssi/gohtml"
 	"golang.org/x/net/html"
 )
 
-var default_template string = `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title></title>
-</head>
-<body>
-    <div id="promotion-page"></div>
-</body>
-</html>`
+type templData struct {
+	ProjectName string
+	Mode        string
+}
+
+type expData struct {
+	ProjectName string
+	Mode        string
+	HTML        template.HTML
+	CSS         template.CSS
+}
 
 var versionRegex *regexp.Regexp = regexp.MustCompile(`[0-9]{1}.[0-9]{1}.[0-9]{1}`)
 
@@ -107,83 +107,74 @@ func prettifyContent(raw string, indent string) (pretty string, err error) {
 	return strings.Trim(pretty, "\n"), nil
 }
 
-func compileHtmlCss(path string) ([][]byte, error) {
-	contents := [][]byte{}
-	// get html, css
+func getContents(path string) ([]string, error) {
+	contents := []string{}
+	// get html, css contents
 	var (
-		pcHtml []byte
-		pcCSS  []byte
-		moHtml []byte
-		moCSS  []byte
+		f      []byte
+		pcHtml string
+		pcCSS  string
+		moHtml string
+		moCSS  string
 	)
-	pcHtml, err := os.ReadFile(filepath.Join(path, "pc/index.html"))
+	f, err := os.ReadFile(filepath.Join(path, "pc/index.html"))
 	if err != nil {
 		return nil, err
 	}
-	pcCSS, err = os.ReadFile(filepath.Join(path, "pc/style.css"))
+	pcHtml = string(content_regex.Find(f))
+	f, err = os.ReadFile(filepath.Join(path, "pc/style.css"))
 	if err != nil {
 		return nil, err
 	}
-	moHtml, err = os.ReadFile(filepath.Join(path, "mo/index.html"))
-	if err != nil {
-		return nil, err
+	pcCSS = string(f)
+	f, err = os.ReadFile(filepath.Join(path, "mo/index.html"))
+	if err == nil {
+		moHtml = string(content_regex.Find(f))
 	}
-	moCSS, err = os.ReadFile(filepath.Join(path, "mo/style.css"))
-	if err != nil {
-		return nil, err
+	f, err = os.ReadFile(filepath.Join(path, "mo/style.css"))
+	if err == nil {
+		moCSS = string(f)
 	}
 
-	// compile html, css into content string
-	var (
-		pcContent []byte
-		moContent []byte
-		m         []int
-	)
-	m = regexp.MustCompile(`</body>`).FindIndex(pcHtml)
-	if m == nil {
-		return nil, fmt.Errorf("[ERR] Error: can not compile pc/index.html and pc/style.css.\n%s", "can not find </body> in pc/index.html")
-	}
-	pcContent = bytes.Join([][]byte{pcHtml[:m[0]], []byte("<style>"), pcCSS, []byte("</style>"), pcHtml[m[0]:]}, []byte(""))
-	pcContent = regexp.MustCompile(`>(\s+?)\b`).ReplaceAll(pcContent, []byte(">"))
-	if pretty, err := prettifyContent(string(pcContent), "	"); err == nil {
-		pcContent = []byte(pretty)
-	}
-	if len(moHtml) != 0 {
-		m = regexp.MustCompile(`</body>`).FindIndex(moHtml)
-		if m == nil {
-			return nil, fmt.Errorf("[ERR] Error: can not compile pc/index.html and mo/style.css.\n%s", "can not find </body> in mo/index.html")
-		}
-		moContent = bytes.Join([][]byte{moHtml[:m[0]], []byte("<style>"), moCSS, []byte("</style>"), moHtml[m[0]:]}, []byte(""))
-		moContent = regexp.MustCompile(`>\s+?<`).ReplaceAll(moContent, []byte("><"))
-		if pretty, err := prettifyContent(string(moContent), "	"); err == nil {
-			moContent = []byte(pretty)
-		}
-	}
-
-	contents = append(contents, pcContent, moContent)
+	contents = append(contents, pcHtml, pcCSS, moHtml, moCSS)
 
 	return contents, nil
 }
 
 func CreateTemplate(projectName string, folderPath string, mode string) error {
+	// get index.html template
+	tmpl, err := template.New("indexLayout.go.tmpl").ParseFiles(`.\templates\indexLayout.go.tmpl`)
+	if err != nil {
+		return err
+	}
+
 	// create index.html, style.css in received folderPath
-	var template string = strings.Replace(default_template, "<title></title>", fmt.Sprintf("<title>%s (%s)</title>", projectName, strings.ToUpper(mode)), 1)
-	var template_byte []byte = []byte(template)
 	if strings.HasSuffix(folderPath, "contents") {
 		// create folder
 		os.MkdirAll(filepath.Join(folderPath, mode), os.ModePerm)
 
-		// create files
-		if err := os.WriteFile(filepath.Join(folderPath, mode, "index.html"), template_byte, os.ModePerm); err != nil {
-			return fmt.Errorf("[ERR] File Error: Can not create file %s.\n%s", filepath.Join(folderPath, mode, "index.html"), err.Error())
+		// create index.html using template
+		f, err := os.Create(filepath.Join(folderPath, mode, "index.html"))
+		if err != nil {
+			return err
 		}
+		if err := tmpl.Execute(f, templData{projectName, strings.ToUpper(mode)}); err != nil {
+			return err
+		}
+		// create style.css
 		if err := os.WriteFile(filepath.Join(folderPath, mode, "style.css"), []byte(""), os.ModePerm); err != nil {
 			return fmt.Errorf("[ERR] File Error: Can not create file %s.\n%s", filepath.Join(folderPath, mode, "style.css"), err.Error())
 		}
 	} else if strings.HasSuffix(folderPath, mode) {
-		if err := os.WriteFile(filepath.Join(folderPath, "index.html"), template_byte, os.ModePerm); err != nil {
-			return fmt.Errorf("[ERR] File Error: Can not create file %s.\n%s", filepath.Join(folderPath, "index.html"), err.Error())
+		// create index.html using template
+		f, err := os.Create(filepath.Join(folderPath, mode, "index.html"))
+		if err != nil {
+			return err
 		}
+		if err := tmpl.Execute(f, templData{projectName, strings.ToUpper(mode)}); err != nil {
+			return err
+		}
+		// create style.css
 		if err := os.WriteFile(filepath.Join(folderPath, "style.css"), []byte(""), os.ModePerm); err != nil {
 			return fmt.Errorf("[ERR] File Error: Can not create file %s.\n%s", filepath.Join(folderPath, "style.css"), err.Error())
 		}
@@ -205,7 +196,10 @@ func ExportContents(wd string, projectName string, ver string, force bool) (stri
 	} // if force, bypass content checks
 
 	// get contents
-	contents, err := compileHtmlCss(contentsPath)
+	contents, err := getContents(contentsPath)
+	if err != nil {
+		return "", err
+	}
 
 	// get new version number
 	var version string
@@ -226,24 +220,29 @@ func ExportContents(wd string, projectName string, ver string, force bool) (stri
 	}
 	defer dst.Close()
 
+	// get export layout template
+	tmpl, err := template.New("exportLayout.go.tmpl").ParseFiles(`C:\Users\GFuser\Documents\dev\greatingCLI\templates\exportLayout.go.tmpl`)
+	if err != nil {
+		return "", err
+	}
 	// write contents to export zip
 	w := zip.NewWriter(dst)
 	defer w.Close()
-	// copy pcHtml to export zip
+	// copy pc contents to export zip
 	pcExport, err := w.Create(fmt.Sprintf("%s_PC.html", projectName))
 	if err != nil {
 		return "", err
 	}
-	if _, err := io.Writer.Write(pcExport, contents[0]); err != nil {
+	if err := tmpl.Execute(gohtml.NewWriter(pcExport), expData{projectName, "PC", template.HTML(contents[0]), template.CSS(contents[1])}); err != nil {
 		return "", err
 	}
-	// copy moHtml to export zip
-	if contents[1] != nil {
+	// copy mo contents to export zip
+	if len(contents[2]) != 0 {
 		moExport, err := w.Create(fmt.Sprintf("%s_MO.html", projectName))
 		if err != nil {
 			return "", err
 		}
-		if _, err := io.Writer.Write(moExport, contents[1]); err != nil {
+		if err := tmpl.Execute(gohtml.NewWriter(moExport), expData{projectName, "MO", template.HTML(contents[2]), template.CSS(contents[3])}); err != nil {
 			return "", err
 		}
 	}
