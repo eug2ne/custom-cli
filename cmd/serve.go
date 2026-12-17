@@ -16,6 +16,7 @@ var remote bool
 var remoteurl string
 var remotetag string
 var cookie string
+var no_cookie bool
 var save bool
 
 var pViper *viper.Viper
@@ -60,6 +61,9 @@ var serveCmd = &cobra.Command{
 				remotetag = pViper.GetString("remote.tag.pc")
 			}
 
+			if no_cookie {
+				cookie = "" // ignore all cookie values from flag + config.json
+			}
 			// run content in remote url
 			if err := internal.RunRemote(remoteurl, remotetag, path, cookie, mobile); err != nil {
 				fmt.Println(err)
@@ -93,6 +97,7 @@ func init() {
 	// cookie flag
 	serveCmd.Flags().StringVar(&cookie, "cookie", pViper.GetString("remote.cookie"), "define cookie for remote url")
 	pViper.BindPFlag("remote.cookie", serveCmd.Flag("cookie"))
+	serveCmd.Flags().BoolVar(&no_cookie, "no-cookie", false, "ignore all cookie values both from the flag and config.json")
 
 	// save flag
 	serveCmd.Flags().BoolVarP(&save, "save", "s", false, "save flag values to project config")

@@ -7,7 +7,7 @@ custom CLI tool for auto-generating and managing simple HTML, CSS, JS based webp
 ## Commands
 ### create /project_name/
 ```zsh
-custom-cli create /project_name/ -m --git
+custom-cli create /project_name/ --mo --git
 ```
 create project directory with /project_name/ under current directory. project directory has following default structure.
 
