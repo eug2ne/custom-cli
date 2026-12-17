@@ -1,9 +1,22 @@
 # greating-cli
 > Version: 1.0.0
+> 
 > Created by: Jiwon Kang
 
 custom CLI tool for auto-generating and managing simple HTML, CSS, JS based webpage publish files and rendering content in local server and remote url
 
+## Install
+Make sure Go is installed in system. Then install the CLI tool with the command below.
+```zsh
+go install github.com/eug2ne/custom-cli
+```
+
+Check if the CLI tool was installed successfully.
+```zsh
+custom-cli --version
+> 1.0.0
+```
+---
 ## Commands
 ### create /project_name/
 ```zsh

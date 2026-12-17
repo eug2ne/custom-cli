@@ -1,10 +1,11 @@
 package cmd
 
 import (
-	"custom-cli/internal"
-	"custom-cli/internal/config"
 	"fmt"
 	"os"
+
+	"github.com/eug2ne/custom-cli/internal"
+	"github.com/eug2ne/custom-cli/internal/config"
 
 	"github.com/spf13/cobra"
 )

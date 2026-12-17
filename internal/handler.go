@@ -84,12 +84,15 @@ func RunLocal(port int16, path string) {
 	http.HandleFunc("/style", func(w http.ResponseWriter, r *http.Request) {
 		// check if request is from pc/mo
 		match, _ := regexp.MatchString(mo_regex, r.UserAgent())
-		if _, err := os.Open(filepath.Join(path, "contents/mo/style.css")); err == nil && match {
+		if f, err := os.Open(filepath.Join(path, "contents/mo/style.css")); err == nil && match {
 			// serve mo/style.css
-			http.ServeFile(w, r, filepath.Join(path, "contents/mo/style.css"))
+			stat, _ := f.Stat()
+			http.ServeContent(w, r, stat.Name(), time.Now(), f)
 		} else {
 			// serve pc/style.css
-			http.ServeFile(w, r, filepath.Join(path, "contents/pc/style.css"))
+			f, _ = os.Open(filepath.Join(path, "contents/pc/style.css"))
+			stat, _ := f.Stat()
+			http.ServeContent(w, r, stat.Name(), time.Now(), f)
 		}
 	})
 	// serve assets

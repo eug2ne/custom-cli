@@ -2,7 +2,6 @@ package internal
 
 import (
 	"archive/zip"
-	"custom-cli/checks"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -12,6 +11,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/eug2ne/custom-cli/checks"
 
 	"github.com/spf13/viper"
 	"github.com/yosssi/gohtml"
@@ -158,7 +159,6 @@ func ExportContents(wd string, projectName string, ver string, force bool, no_ov
 	// get new version
 	var version string
 	if len(ver) != 0 {
-		// TODO: check ver already exists in versions/
 		// view all files in versions/
 		root := os.DirFS(filepath.Join(wd, "versions"))
 		files, err := fs.Glob(root, "*.zip")

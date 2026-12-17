@@ -1,9 +1,10 @@
 package main
 
 import (
-	"custom-cli/cmd"
 	"fmt"
 	"os"
+
+	"github.com/eug2ne/custom-cli/cmd"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
