@@ -13,9 +13,8 @@ import (
 
 var port int16
 var remote bool
-var mobile bool
-var remote_url string
-var remote_tag string
+var remoteurl string
+var remotetag string
 var cookie string
 var save bool
 
@@ -28,9 +27,9 @@ var serveCmd = &cobra.Command{
 		if save {
 			// save any flags defined to project config
 			if mobile {
-				pViper.Set("remote.tag.mo", remote_tag)
+				pViper.Set("remote.tag.mo", remotetag)
 			} else {
-				pViper.Set("remote.tag.pc", remote_tag)
+				pViper.Set("remote.tag.pc", remotetag)
 			}
 			pViper.WriteConfig()
 			fmt.Fprint(os.Stderr, "Saved flags to project config.\n")
@@ -48,21 +47,21 @@ var serveCmd = &cobra.Command{
 			fmt.Printf("Server starting on localhost:%d\n", port)
 			internal.RunLocal(port, wd)
 		} else {
-			if remote_url == "" {
+			if remoteurl == "" {
 				fmt.Println("[ERR] Error: url was not provided or found in config.json.")
 				os.Exit(1)
 			}
 			path := filepath.Join(wd, "contents")
 
-			// get remote_tag
+			// get remotetag
 			if mobile && pViper.Get("remote.tag.mo") != nil && !cmd.Flags().Changed("tag") {
-				remote_tag = pViper.GetString("remote.tag.mo")
+				remotetag = pViper.GetString("remote.tag.mo")
 			} else if pViper.Get("remote.tag.pc") != nil && !cmd.Flags().Changed("tag") {
-				remote_tag = pViper.GetString("remote.tag.pc")
+				remotetag = pViper.GetString("remote.tag.pc")
 			}
 
 			// run content in remote url
-			if err := internal.RunRemote(remote_url, remote_tag, path, cookie, mobile); err != nil {
+			if err := internal.RunRemote(remoteurl, remotetag, path, cookie, mobile); err != nil {
 				fmt.Println(err)
 				os.Exit(1)
 			}
@@ -87,10 +86,10 @@ func init() {
 	// remote flag
 	serveCmd.Flags().BoolVarP(&remote, "remote", "r", false, "run layout in remote url")
 	serveCmd.Flags().BoolVar(&mobile, "mo", false, "render layout in mobile view")
-	// remote_url, remote_tag
-	serveCmd.Flags().StringVarP(&remote_url, "url", "u", pViper.GetString("remote.url"), "define remote url used for remote rendering")
+	// remoteurl, remotetag
+	serveCmd.Flags().StringVarP(&remoteurl, "url", "u", pViper.GetString("remote.url"), "define remote url used for remote rendering")
 	pViper.BindPFlag("remote.url", serveCmd.Flag("url"))
-	serveCmd.Flags().StringVarP(&remote_tag, "tag", "t", "body", "define the tag where the html content will be copied in the remote url")
+	serveCmd.Flags().StringVarP(&remotetag, "tag", "t", "body", "define the tag where the html content will be copied in the remote url")
 	// cookie flag
 	serveCmd.Flags().StringVar(&cookie, "cookie", pViper.GetString("remote.cookie"), "define cookie for remote url")
 	pViper.BindPFlag("remote.cookie", serveCmd.Flag("cookie"))

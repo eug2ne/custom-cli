@@ -27,7 +27,7 @@ example_project
 │       // this is where all the exported .zip files are stored
 ```
 
-- ```-m``` (opt.): create mo/index.html, mo/style.css under contents/
+- ```--mo``` (opt.): create mo/index.html, mo/style.css under contents/
 - ```--git``` (opt.): create project directory as Git repository
 
 ### serve

@@ -32,16 +32,9 @@ type expData struct {
 var mo_regex string = `Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile`
 var domain_regex *regexp.Regexp = regexp.MustCompile(`https://[^/]+`)
 var content_regex *regexp.Regexp = regexp.MustCompile(`<div id="promotion-page">(?:.|\s)*<\/div>\s+`)
-var versionRegex *regexp.Regexp = regexp.MustCompile(`[0-9]{1}.[0-9]{1}.[0-9]{1}`)
+var versionRegex *regexp.Regexp = regexp.MustCompile(`([0-9]{1}.[0-9]{1}.[0-9]{1})( \([0-9]{1}\))?`)
 
-func updateVersion(v string) string {
-	n, _ := strconv.Atoi(strings.Split(v, ".")[2])
-	v = v[:len(v)-1] + strconv.Itoa(n+1)
-
-	return v
-}
-
-func getVersion(path string) (string, error) {
+func getAutoVersion(path string) (string, error) {
 	var v string = viper.GetString("default_config.version") // default value
 
 	// view all files in root
@@ -59,7 +52,10 @@ func getVersion(path string) (string, error) {
 	}
 	slices.Sort(versions)
 	if len(versions) != 0 {
-		v = updateVersion(versions[len(versions)-1])
+		// get version from latest version available
+		v = versions[len(versions)-1]
+		n, _ := strconv.Atoi(strings.Split(v, ".")[2])
+		v = v[:len(v)-1] + strconv.Itoa(n+1)
 	}
 
 	return v, nil
@@ -143,7 +139,7 @@ func CreateTemplate(projectName string, folderPath string, mode string) error {
 	return nil
 }
 
-func ExportContents(wd string, projectName string, ver string, force bool) (string, error) {
+func ExportContents(wd string, projectName string, ver string, force bool, no_overwrite bool) (string, error) {
 	var contentsPath string = filepath.Join(wd, "contents")
 	// run content checks
 	if !force {
@@ -159,12 +155,40 @@ func ExportContents(wd string, projectName string, ver string, force bool) (stri
 		return "", err
 	}
 
-	// get new version number
+	// get new version
 	var version string
 	if len(ver) != 0 {
-		version = ver
+		// TODO: check ver already exists in versions/
+		// view all files in versions/
+		root := os.DirFS(filepath.Join(wd, "versions"))
+		files, err := fs.Glob(root, "*.zip")
+		if err != nil {
+			return "", err
+		}
+
+		var versions []string
+		for _, f := range files {
+			split := strings.Split(f, "_")
+			m := versionRegex.FindStringSubmatch(split[len(split)-1])
+			versions = append(versions, m...)
+		}
+
+		// check if version already exists in versions
+		if slices.Contains(versions, ver) && no_overwrite {
+			// set version to ver_(i) format
+			i := slices.Index(versions, ver)
+			if matched, _ := regexp.Match(` \([0-9]{1}\)`, []byte(versions[i+1])); matched {
+				n, _ := strconv.Atoi(versions[i+1][2:3])
+				version = fmt.Sprintf("%s (%v)", ver, n+1)
+			} else {
+				version = fmt.Sprintf("%s (1)", ver)
+			}
+		} else {
+			// set version to ver
+			version = ver
+		}
 	} else {
-		version, err = getVersion(filepath.Join(wd, "versions"))
+		version, err = getAutoVersion(filepath.Join(wd, "versions"))
 		if err != nil {
 			return "", err
 		}

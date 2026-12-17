@@ -13,7 +13,6 @@ import (
 )
 
 var gitInit bool
-var includeMobile bool
 
 var createCmd = &cobra.Command{
 	Use:   "create",
@@ -67,7 +66,7 @@ var createCmd = &cobra.Command{
 			os.Exit(1)
 		}
 		// create mo contents
-		if includeMobile {
+		if mobile {
 			if err := internal.CreateTemplate(project_name, contents_folder_path, "mo"); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
@@ -87,5 +86,5 @@ var createCmd = &cobra.Command{
 
 func init() {
 	createCmd.Flags().BoolVar(&gitInit, "git", false, "create project as a git repository")
-	createCmd.Flags().BoolVarP(&includeMobile, "include-mobile", "m", false, "include mobile page in project")
+	createCmd.Flags().BoolVar(&mobile, "mo", false, "include mobile page in project")
 }

@@ -9,13 +9,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// TODO: add overwrite flag (current default is overwrite)
-// TODO: add preserve flag (decide if older/newer versions will be deleted after creating export)
-// TODO: add project config for version format
-
 var projectName string
 var fVersion string
 var force bool
+var no_overwrite bool
 
 var exportCmd = &cobra.Command{
 	Use:   "export",
@@ -31,7 +28,7 @@ var exportCmd = &cobra.Command{
 		}
 
 		// create + compress export contents
-		version, err := internal.ExportContents(wd, projectName, fVersion, force)
+		version, err := internal.ExportContents(wd, projectName, fVersion, force, no_overwrite)
 		if err != nil {
 			fmt.Fprint(os.Stderr, "[ERR] Export Error: can not export contents.\n")
 			fmt.Fprintln(os.Stderr, err)
@@ -63,6 +60,8 @@ func init() {
 	exportCmd.Flags().BoolVar(&force, "force", false, "bypass content checks to export contents")
 	// project version flag
 	exportCmd.Flags().StringVarP(&fVersion, "ver", "v", "", "save export in given version")
+	// no overwrite flag
+	exportCmd.Flags().BoolVar(&no_overwrite, "no-overwrite", false, "does not overwrite over existing file")
 
 	// get projectName
 	projectName = pViper.GetString("project_name")
