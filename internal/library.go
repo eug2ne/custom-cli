@@ -2,6 +2,8 @@ package internal
 
 import (
 	"archive/zip"
+	"embed"
+	_ "embed"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -30,10 +32,13 @@ type expData struct {
 	CSS         template.CSS
 }
 
+// regex
 var mo_regex string = `Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile`
 var domain_regex *regexp.Regexp = regexp.MustCompile(`https://[^/]+`)
 var content_regex *regexp.Regexp = regexp.MustCompile(`<div id="promotion-page">(?:.|\s)*<\/div>\s+`)
 var versionRegex *regexp.Regexp = regexp.MustCompile(`([0-9]{1}.[0-9]{1}.[0-9]{1})( \([0-9]{1}\))?`)
+
+var Templates embed.FS
 
 func getAutoVersion(path string) (string, error) {
 	var v string = viper.GetString("default_config.version") // default value
@@ -97,8 +102,7 @@ func getContents(path string) ([]string, error) {
 }
 
 func CreateTemplate(projectName string, folderPath string, mode string) error {
-	// get index.html template
-	tmpl, err := template.New("indexLayout.go.tmpl").ParseFiles(`.\templates\indexLayout.go.tmpl`)
+	tmpl, err := template.ParseFS(Templates, `Templates/indexLayout.go.tmpl`)
 	if err != nil {
 		return err
 	}
@@ -203,7 +207,7 @@ func ExportContents(wd string, projectName string, ver string, force bool, no_ov
 	defer dst.Close()
 
 	// get export layout template
-	tmpl, err := template.New("exportLayout.go.tmpl").ParseFiles(`C:\Users\GFuser\Documents\dev\greatingCLI\templates\exportLayout.go.tmpl`)
+	tmpl, err := template.ParseFS(Templates, `Templates/exportLayout.go.tmpl`)
 	if err != nil {
 		return "", err
 	}

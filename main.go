@@ -1,11 +1,12 @@
 package main
 
 import (
+	"embed"
 	"fmt"
 	"os"
-	"runtime/debug"
 
 	"github.com/eug2ne/custom-cli/cmd"
+	"github.com/eug2ne/custom-cli/internal"
 	"github.com/eug2ne/custom-cli/internal/config"
 
 	"github.com/spf13/cobra"
@@ -13,33 +14,40 @@ import (
 )
 
 // TODO: set .env on cli install + import .env value as cfgFile path
-// var cfgPath string = `C:\Users\GFuser\Documents\dev\greatingCLI\config.yml`
+//
+//go:embed config.yml
+var cfgFs embed.FS
 var cfg config.CliConfig
 
+//go:embed templates/*
+var templates embed.FS
+
 func main() {
+	// pass templates embed
+	internal.Templates = templates
 	// execute root cmd
 	cmd.Execute()
 }
 
 func initConfig() {
+	viper.Unmarshal(&cfg)
 	if (config.CliConfig{}) == cfg {
-		// TODO: get package meta data from git > create cfg
-		meta, ok := debug.ReadBuildInfo()
-		if !ok {
-			fmt.Fprint(os.Stderr, "[ERR] Error: can not get package meta data.\n")
+		// open cfgFs
+		f, err := cfgFs.Open("config.yml")
+		if err != nil {
+			fmt.Fprint(os.Stderr, "[ERR] Error: can not parse config.\n")
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
-		fmt.Println(meta.Main)
-	} else {
-		// wd, err := os.Getwd()
-		// if err != nil {
-		// 	fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
-		// 	fmt.Fprintln(os.Stderr, err)
-		// 	os.Exit(1)
-		// }
-		// fmt.Printf("wd: %s\n", wd)
-		// viper.AddConfigPath(wd)
-		// viper.SetConfigType("yaml")
-		// viper.SetConfigName("config")
+		defer f.Close()
+
+		// read config.yml to viper
+		viper.SetConfigType("yaml")
+		if err := viper.ReadConfig(f); err != nil {
+			fmt.Fprint(os.Stderr, "[ERR] Error: can not parse config.\n")
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	}
 
 	// set default config values

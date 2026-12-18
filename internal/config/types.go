@@ -1,9 +1,9 @@
 package config
 
 type CliConfig struct {
-	version string `yaml: "version"`
-	creator string `yaml: "creator"`
-	github  string `yaml: "github"`
+	Version string `yaml: "version"`
+	Creator string `yaml: "creator"`
+	Github  string `yaml: "github"`
 }
 
 type DefaultConfig struct {
