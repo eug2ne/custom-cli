@@ -3,15 +3,18 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
 
 	"github.com/eug2ne/custom-cli/cmd"
+	"github.com/eug2ne/custom-cli/internal/config"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
 
 // TODO: set .env on cli install + import .env value as cfgFile path
-var cfgPath string = `C:\Users\GFuser\Documents\dev\greatingCLI\config.yml`
+// var cfgPath string = `C:\Users\GFuser\Documents\dev\greatingCLI\config.yml`
+var cfg config.CliConfig
 
 func main() {
 	// execute root cmd
@@ -19,19 +22,24 @@ func main() {
 }
 
 func initConfig() {
-	if len(cfgPath) != 0 {
-		viper.SetConfigFile(cfgPath)
-	} else {
-		wd, err := os.Getwd()
-		if err != nil {
-			fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
+	if (config.CliConfig{}) == cfg {
+		// TODO: get package meta data from git > create cfg
+		meta, ok := debug.ReadBuildInfo()
+		if !ok {
+			fmt.Fprint(os.Stderr, "[ERR] Error: can not get package meta data.\n")
 		}
-		fmt.Printf("wd: %s\n", wd)
-		viper.AddConfigPath(wd)
-		viper.SetConfigType("yaml")
-		viper.SetConfigName("config")
+		fmt.Println(meta.Main)
+	} else {
+		// wd, err := os.Getwd()
+		// if err != nil {
+		// 	fmt.Fprint(os.Stderr, "[ERR] File Error: can not get current working directory.\n")
+		// 	fmt.Fprintln(os.Stderr, err)
+		// 	os.Exit(1)
+		// }
+		// fmt.Printf("wd: %s\n", wd)
+		// viper.AddConfigPath(wd)
+		// viper.SetConfigType("yaml")
+		// viper.SetConfigName("config")
 	}
 
 	// set default config values
@@ -40,13 +48,7 @@ func initConfig() {
 	viper.SetDefault("default_config.remote.url", "")
 
 	viper.AutomaticEnv()
-	viper.SetEnvPrefix("GREATINGCLI")
-
-	if err := viper.ReadInConfig(); err != nil {
-		fmt.Fprintf(os.Stderr, "[ERR] Config Error: can not read cli-config from %s\n", viper.ConfigFileUsed())
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	viper.SetEnvPrefix("CUSTOMCLI")
 }
 
 func init() {
