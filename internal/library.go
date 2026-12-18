@@ -102,7 +102,7 @@ func getContents(path string) ([]string, error) {
 }
 
 func CreateTemplate(projectName string, folderPath string, mode string) error {
-	tmpl, err := template.ParseFS(Templates, `Templates/indexLayout.go.tmpl`)
+	tmpl, err := template.ParseFS(Templates, `templates/indexLayout.go.tmpl`)
 	if err != nil {
 		return err
 	}
@@ -184,6 +184,7 @@ func ExportContents(wd string, projectName string, ver string, force bool, no_ov
 			if matched, _ := regexp.Match(` \([0-9]{1}\)`, []byte(versions[i+1])); matched {
 				n, _ := strconv.Atoi(versions[i+1][2:3])
 				version = fmt.Sprintf("%s (%v)", ver, n+1)
+				fmt.Println(version)
 			} else {
 				version = fmt.Sprintf("%s (1)", ver)
 			}
@@ -207,7 +208,7 @@ func ExportContents(wd string, projectName string, ver string, force bool, no_ov
 	defer dst.Close()
 
 	// get export layout template
-	tmpl, err := template.ParseFS(Templates, `Templates/exportLayout.go.tmpl`)
+	tmpl, err := template.ParseFS(Templates, `templates/exportLayout.go.tmpl`)
 	if err != nil {
 		return "", err
 	}

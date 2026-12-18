@@ -6,6 +6,9 @@
 custom CLI tool for auto-generating and managing simple HTML, CSS, JS based webpage publish files and rendering content in local server and remote url
 
 ## Install
+> [!BUG]
+> After go install github.com/eug2ne/custom-cli > custom-cli create test --mo --git results 'open .\templates\indexLayout.go.tmpl: The system cannot find the path specified.'
+
 Make sure Go is installed in system. Then install the CLI tool with the command below.
 ```zsh
 go install github.com/eug2ne/custom-cli

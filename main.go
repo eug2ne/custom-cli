@@ -13,13 +13,11 @@ import (
 	"github.com/spf13/viper"
 )
 
-// TODO: set .env on cli install + import .env value as cfgFile path
-//
 //go:embed config.yml
 var cfgFs embed.FS
 var cfg config.CliConfig
 
-//go:embed templates/*
+//go:embed templates/*.go.tmpl
 var templates embed.FS
 
 func main() {
